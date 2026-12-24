@@ -61,6 +61,10 @@ fi
 
 echo "==> 7. Linking centralized profile configuration..."
 ln -sf "$REPO_ROOT/shell/linux/posh-profile.zsh" "$HOME/.config/posh-profile.zsh"
+if [ ! -f "$HOME/.config/selected_posh_theme.txt" ]; then
+    echo "neko" > "$HOME/.config/selected_posh_theme.txt"
+    echo "✅ Default WSL prompt theme configured: neko"
+fi
 
 echo "==> 8. Configuring ~/.zshrc..."
 cat << 'ZSHRC_EOF' > "$HOME/.zshrc"

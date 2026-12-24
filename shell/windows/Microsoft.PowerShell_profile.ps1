@@ -2,9 +2,6 @@
 #  ENHANCED POWERSHELL PROFILE (Microsoft.PowerShell_profile.ps1)
 # ==============================================================================
 
-$skipDll = ($null -ne $config.Environment -and $config.Environment.SkipDllLoad -eq $true) -or $env:AGY_SKIP_DLL_LOAD -eq 'true' -or $env:AGY_SKIP_DLL_LOAD -eq '1'
-$loadDll = ($null -ne $config.Environment -and $config.Environment.LoadDll -eq $true)     -or $env:AGY_LOAD_DLL     -eq 'true' -or $env:AGY_LOAD_DLL     -eq '1'
-
 if ($global:AgyUserProfileLoaded) { return }
 $global:AgyUserProfileLoaded = $true
 if (-not $Global:ProfileRepoRoot) {
@@ -27,6 +24,9 @@ if (Test-Path $configPath) {
         $config = $rawJson | ConvertFrom-Json
     } catch {}
 }
+
+$skipDll = ($null -ne $config.Environment -and $config.Environment.SkipDllLoad -eq $true) -or $env:AGY_SKIP_DLL_LOAD -eq 'true' -or $env:AGY_SKIP_DLL_LOAD -eq '1'
+$loadDll = ($null -ne $config.Environment -and $config.Environment.LoadDll -eq $true)     -or $env:AGY_LOAD_DLL     -eq 'true' -or $env:AGY_LOAD_DLL     -eq '1'
 
 # Determine Flag State Matrix: Fast Startup vs Normal Load
 # Fast Startup by default (lazy-loads legacy C# assemblies only on demand) for sub-second startup
@@ -111,14 +111,15 @@ if ($config.Environment -and $config.Environment.PoshThemesPath) {
 }
 
 if (-not $env:THEME) {
+    # NOTE: Never probe \\wsl.localhost\... at startup — accessing WSL UNC paths
+    # cold-boots the WSL2 VM (vmmem), causing 3-15s stalls and multi-GB RAM spikes.
     $themeCandidates = @(
         (Join-Path $HOME ".config\selected_posh_theme.txt"),
-        "\\wsl.localhost\Ubuntu\home\truongnhon\.config\selected_posh_theme.txt",
         (Join-Path $HOME ".gemini\selected_theme.txt")
     )
     foreach ($tc in $themeCandidates) {
-        if (Test-Path $tc) {
-            $tVal = (Get-Content $tc -Raw -ErrorAction SilentlyContinue).Trim()
+        if (Test-Path -LiteralPath $tc) {
+            $tVal = (Get-Content -LiteralPath $tc -Raw -ErrorAction SilentlyContinue).Trim()
             if ($tVal) { $env:THEME = $tVal; break }
         }
     }
@@ -126,7 +127,7 @@ if (-not $env:THEME) {
         if ($config.Environment -and $config.Environment.Theme) {
             $env:THEME = "$($config.Environment.Theme)"
         } else {
-            $env:THEME = "catppuccin"
+            $env:THEME = "neko"
         }
     }
 }
@@ -158,7 +159,8 @@ function Get-AgyTuiDllPath {
     return $null
 }
 
-if ($null -eq $global:AgyAssemblyResolverRegistered) {
+function Register-AgyAssemblyResolver {
+    if ($null -ne $global:AgyAssemblyResolverRegistered) { return }
     $global:AgyAssemblyResolverRegistered = $true
     try {
         [System.AppDomain]::CurrentDomain.add_AssemblyResolve({
@@ -192,6 +194,10 @@ function Load-AgyTuiDll {
     $isLoaded = $null -ne ([System.AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.GetName().Name -eq "AgyTui" })
     $shouldLoad = $ForceLoad -or $forceLoad -or (-not $isLoaded)
     if (-not $shouldLoad) { return }
+
+    $targetDll = Get-AgyTuiDllPath
+    if (-not $targetDll -and -not (Test-Path $Global:AgyTuiAppProject)) { return }
+    Register-AgyAssemblyResolver
 
     if ($null -eq ([System.AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.GetName().Name -eq "AgyTui" })) {
         $targetDll = Get-AgyTuiDllPath
@@ -637,27 +643,117 @@ class ProfileEnvironment {
 [ProfileEnvironment]::ConfigurePSReadLine()
 [ProfileEnvironment]::LoadModules()
 
-if (-not (Get-Module -Name "Terminal-Icons")) {
+# Terminal-Icons adds 300-1500ms to every Windows PowerShell startup; opt-in only.
+$enableTerminalIcons = ($env:AGY_ENABLE_TERMINAL_ICONS -eq '1' -or $env:AGY_ENABLE_TERMINAL_ICONS -eq 'true') -or ($null -ne $config.Environment -and $config.Environment.EnableTerminalIcons -eq $true)
+if ($enableTerminalIcons -and -not (Get-Module -Name "Terminal-Icons")) {
     Import-Module "Terminal-Icons" -ErrorAction SilentlyContinue
+}
+
+function Set-NativeNekoPrompt {
+    # Zero-subprocess native PowerShell implementation of the 'neko' theme (<1ms per Enter).
+    # Prevents conhost/oh-my-posh window flashing on Enter and Windows Defender scan lag.
+    function global:prompt {
+        $esc = [char]27
+        $reset = "$esc[0m"
+        $cPath = "$esc[38;2;86;182;194m"
+        $cGitB = "$esc[38;2;95;170;232m"
+        $cGitH = "$esc[38;2;208;102;111m"
+        $cTime = "$esc[38;2;26;65;93m"
+        $cOrng = "$esc[38;2;255;128;0m"
+
+        $loc = $executionContext.SessionState.Path.CurrentLocation.ProviderPath
+        $folder = Split-Path -Leaf $loc
+        if (-not $folder) { $folder = $loc }
+
+        $gitSeg = ""
+        try {
+            $dir = [System.IO.DirectoryInfo]$loc
+            while ($null -ne $dir) {
+                $gitHead = Join-Path $dir.FullName ".git\HEAD"
+                if ([System.IO.File]::Exists($gitHead)) {
+                    $head = [System.IO.File]::ReadAllText($gitHead).Trim()
+                    $branch = if ($head.StartsWith("ref: refs/heads/")) { $head.Substring(16) } elseif ($head.Length -ge 7) { $head.Substring(0, 7) } else { $head }
+                    if ($branch) {
+                        $gitSeg = " ${cGitB}git:(${reset}${cGitH}${branch}${reset}${cGitB})${reset} "
+                    }
+                    break
+                }
+                $dir = $dir.Parent
+            }
+        } catch {}
+
+        $now = [System.DateTime]::Now.ToString("HH:mm")
+        return "${cPath}🏡 ${folder}${reset} ${gitSeg}${cTime} ⌚ ${now}${reset}`n😺💬${cOrng} Meow! What should I do next? ...${reset}`n😀💬${cOrng} ~ ${reset}"
+    }
 }
 
 function Apply-ThemePath {
     param([string]$ThemeName)
-    $themeFile = Join-Path $env:POSH_THEMES_PATH "$ThemeName.omp.json"
-    if ((Test-Path $themeFile) -and (Get-Command oh-my-posh -ErrorAction SilentlyContinue)) {
+    if ([Console]::IsOutputRedirected -or -not [Environment]::UserInteractive) { return }
+
+    $useFastPrompt = ($env:AGY_FAST_PROMPT -eq '1' -or $env:AGY_FAST_PROMPT -eq 'true') -or ($null -ne $config.Environment -and $config.Environment.FastPrompt -eq $true)
+    if ($useFastPrompt) {
+        Set-NativeNekoPrompt
+        return
+    }
+
+    $cacheRoot = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "agy\cache" } else { Join-Path $HOME ".cache\agy" }
+
+    # Optional Starship prompt engine (matches Linux Mint bashrc)
+    if ($env:AGY_PROMPT_ENGINE -eq 'starship' -and (Get-Command starship -CommandType Application -ErrorAction SilentlyContinue)) {
         try {
-            oh-my-posh init pwsh --config $themeFile | Invoke-Expression
+            if (-not (Test-Path -LiteralPath $cacheRoot)) { New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null }
+            $starshipCache = Join-Path $cacheRoot "starship-init.ps1"
+            $starshipBin = (Get-Command starship -CommandType Application -ErrorAction SilentlyContinue).Source
+            $binMtime = if ($starshipBin -and (Test-Path -LiteralPath $starshipBin)) { (Get-Item -LiteralPath $starshipBin).LastWriteTimeUtc } else { [DateTime]::MinValue }
+            if (-not (Test-Path -LiteralPath $starshipCache) -or (Get-Item -LiteralPath $starshipCache).LastWriteTimeUtc -lt $binMtime) {
+                $script = (& $starshipBin init powershell --print-full-init | Out-String)
+                if ($script) { Set-Content -LiteralPath $starshipCache -Value $script -Encoding UTF8 -Force }
+            }
+            if (Test-Path -LiteralPath $starshipCache) { . $starshipCache; return }
+        } catch {}
+    }
+
+    $themeFile = Join-Path $env:POSH_THEMES_PATH "$ThemeName.omp.json"
+    $ompCmd = Get-Command oh-my-posh -CommandType Application -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $themeFile) -and $ompCmd) {
+        # Match actual PowerShell edition ('pwsh' for PS 7+, 'powershell' for Windows PowerShell 5.1)
+        $ompShell = if ($PSVersionTable.PSEdition -eq 'Core') { 'pwsh' } else { 'powershell' }
+        $safeTheme = ($ThemeName -replace '[^a-zA-Z0-9._-]', '_')
+        $ompCache = Join-Path $cacheRoot "omp-init-$ompShell-$safeTheme.ps1"
+        try {
+            if (-not (Test-Path -LiteralPath $cacheRoot)) { New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null }
+            $themeMtime = (Get-Item -LiteralPath $themeFile).LastWriteTimeUtc
+            $ompMtime = if ($ompCmd.Source -and (Test-Path -LiteralPath $ompCmd.Source)) { (Get-Item -LiteralPath $ompCmd.Source).LastWriteTimeUtc } else { [DateTime]::MinValue }
+            $latestInput = if ($themeMtime -gt $ompMtime) { $themeMtime } else { $ompMtime }
+
+            $needsRegen = (-not (Test-Path -LiteralPath $ompCache)) -or ((Get-Item -LiteralPath $ompCache).LastWriteTimeUtc -lt $latestInput)
+            if ($needsRegen) {
+                $ompInitScript = (& $ompCmd.Source init $ompShell --config $themeFile --print | Out-String)
+                if ($ompInitScript -and $ompInitScript.Trim()) {
+                    Set-Content -LiteralPath $ompCache -Value $ompInitScript -Encoding UTF8 -Force
+                }
+            }
+            if (Test-Path -LiteralPath $ompCache) {
+                . $ompCache
+                return
+            }
+            & $ompCmd.Source init $ompShell --config $themeFile | Invoke-Expression
+            return
         } catch {
             try {
-                oh-my-posh --init --shell pwsh --config $themeFile | Invoke-Expression
+                & $ompCmd.Source --init --shell $ompShell --config $themeFile | Invoke-Expression
+                return
             } catch {
-                Write-Warning "Failed to initialize oh-my-posh: $_"
+                Write-Warning "Failed to initialize oh-my-posh (falling back to fast native neko prompt): $_"
             }
         }
     }
+
+    Set-NativeNekoPrompt
 }
 
-# Initialize Oh My Posh Theme
+# Initialize Prompt Theme
 Apply-ThemePath $env:THEME
 #endregion
 
@@ -903,10 +999,18 @@ function Sync-ActiveAgyEnvironment {
                 $env:AGY_ACTIVE_ACCOUNT = $accName
                 $env:GEMINI_HOME = $primaryHome
                 $env:GEMINI_CLI_HOME = $primaryHome
-                try { 
-                    [System.Environment]::SetEnvironmentVariable("GEMINI_HOME", $primaryHome, "User") 
-                    [System.Environment]::SetEnvironmentVariable("GEMINI_CLI_HOME", $primaryHome, "User")
-                    [System.Environment]::SetEnvironmentVariable("AGY_ACTIVE_ACCOUNT", $accName, "User")
+                try {
+                    # Only write User-level env vars when changed to avoid broadcasting
+                    # synchronous WM_SETTINGCHANGE messages to all Windows desktop apps.
+                    if ([System.Environment]::GetEnvironmentVariable("GEMINI_HOME", "User") -ne $primaryHome) {
+                        [System.Environment]::SetEnvironmentVariable("GEMINI_HOME", $primaryHome, "User")
+                    }
+                    if ([System.Environment]::GetEnvironmentVariable("GEMINI_CLI_HOME", "User") -ne $primaryHome) {
+                        [System.Environment]::SetEnvironmentVariable("GEMINI_CLI_HOME", $primaryHome, "User")
+                    }
+                    if ([System.Environment]::GetEnvironmentVariable("AGY_ACTIVE_ACCOUNT", "User") -ne $accName) {
+                        [System.Environment]::SetEnvironmentVariable("AGY_ACTIVE_ACCOUNT", $accName, "User")
+                    }
                 } catch {}
             }
         } else {
@@ -1169,9 +1273,12 @@ function Set-ShellTheme {
     $configDir = Join-Path $HOME ".config"
     if (-not (Test-Path $configDir)) { New-Item -ItemType Directory -Path $configDir -Force | Out-Null }
     Set-Content -Path (Join-Path $configDir "selected_posh_theme.txt") -Value $ThemeName -Force
-    $wslConfigDir = "\\wsl.localhost\Ubuntu\home\truongnhon\.config"
-    if (Test-Path $wslConfigDir) {
-        try { Set-Content -Path (Join-Path $wslConfigDir "selected_posh_theme.txt") -Value $ThemeName -Force } catch {}
+    # Opt-in only: probing \\wsl.localhost\... cold-boots the WSL2 VM if it is stopped.
+    if ($env:AGY_SYNC_WSL_THEME -eq '1') {
+        $wslConfigDir = "\\wsl.localhost\Ubuntu\home\truongnhon\.config"
+        if (Test-Path $wslConfigDir) {
+            try { Set-Content -Path (Join-Path $wslConfigDir "selected_posh_theme.txt") -Value $ThemeName -Force } catch {}
+        }
     }
     Apply-ThemePath $ThemeName
     Write-Host "✨ Applied Oh My Posh theme: $ThemeName" -ForegroundColor Green
@@ -1309,32 +1416,35 @@ function Clear-ShellHistory {
 }
 Set-Alias -Name clh -Value Clear-ShellHistory -Force
 
-#region 13. AGYX DEVELOPER SUITE — GO DYNAMIC INITIALIZER (OPTION A)
+#region 13. AGYX DEVELOPER SUITE — GO DYNAMIC INITIALIZER (CACHED, NO WSL COLD-BOOT)
 $isWin = $IsWindows -or ($null -ne $env:OS -and $env:OS -like "*Windows*")
 $exeSuffix = if ($isWin) { ".exe" } else { "" }
 $agyxBin = Join-Path $HOME ".local/bin/agyx$exeSuffix"
-if (-not (Test-Path $agyxBin) -and -not $isWin) { $agyxBin = Join-Path $HOME ".local/bin/agyx" }
-if (-not (Test-Path $agyxBin) -and $Global:ProfileRepoRoot) {
+if (-not (Test-Path -LiteralPath $agyxBin) -and -not $isWin) { $agyxBin = Join-Path $HOME ".local/bin/agyx" }
+if (-not (Test-Path -LiteralPath $agyxBin) -and $Global:ProfileRepoRoot) {
     $agyxBin = Join-Path $Global:ProfileRepoRoot "dist/windows/agyx.exe"
-    if (-not (Test-Path $agyxBin)) { $agyxBin = Join-Path $Global:ProfileRepoRoot "bin/agyx" }
+    if (-not (Test-Path -LiteralPath $agyxBin)) { $agyxBin = Join-Path $Global:ProfileRepoRoot "bin/agyx" }
 }
-if (Test-Path $agyxBin) {
+if (Test-Path -LiteralPath $agyxBin) {
     try {
-        $initScript = & $agyxBin init powershell 2>$null
-        if ($initScript) {
-            $sb = [ScriptBlock]::Create($initScript)
-            . $sb
+        $agyCacheDir = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "agy\cache" } else { Join-Path $HOME ".cache\agy" }
+        $agyInitCache = Join-Path $agyCacheDir "agyx-init-powershell.ps1"
+        $binMtime = (Get-Item -LiteralPath $agyxBin).LastWriteTimeUtc
+        $needsRegen = (-not (Test-Path -LiteralPath $agyInitCache)) -or ((Get-Item -LiteralPath $agyInitCache).LastWriteTimeUtc -lt $binMtime)
+        if ($needsRegen) {
+            $initScript = (& $agyxBin init powershell 2>$null | Out-String)
+            if ($initScript -and $initScript.Trim()) {
+                if (-not (Test-Path -LiteralPath $agyCacheDir)) { New-Item -ItemType Directory -Path $agyCacheDir -Force | Out-Null }
+                Set-Content -LiteralPath $agyInitCache -Value $initScript -Encoding UTF8 -Force
+            }
+        }
+        if (Test-Path -LiteralPath $agyInitCache) {
+            . $agyInitCache
         }
     } catch {}
-} elseif ($isWin -and (Get-Command wsl -ErrorAction SilentlyContinue)) {
-    try {
-        $initScript = wsl agyx init powershell 2>$null
-        if ($initScript) {
-            $sb = [ScriptBlock]::Create($initScript)
-            . $sb
-        }
-    } catch {}
 }
+# NOTE: Do NOT fall back to `wsl agyx init powershell` at profile startup —
+# spawning wsl.exe on every terminal open cold-boots the WSL2 VM and stalls startup.
 #endregion
 
 if (-not [Console]::IsOutputRedirected -and [Environment]::UserInteractive) {

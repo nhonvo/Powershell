@@ -45,7 +45,18 @@ $env:GEMINI_CLI_HOME = $geminiHome
 [Environment]::SetEnvironmentVariable("GEMINI_CLI_HOME", $geminiHome, "User")
 Write-Host "✅ Configured GEMINI_HOME & GEMINI_CLI_HOME: $geminiHome" -ForegroundColor Green
 
-# 3. Link $PROFILE to shell/windows/Microsoft.PowerShell_profile.ps1
+# 3. Provision default Oh My Posh theme ('neko') matching WSL/Linux
+$userConfigDir = Join-Path $HOME ".config"
+if (-not (Test-Path $userConfigDir)) { New-Item -ItemType Directory -Path $userConfigDir -Force | Out-Null }
+$themeFile = Join-Path $userConfigDir "selected_posh_theme.txt"
+if (-not (Test-Path $themeFile)) {
+    Set-Content -Path $themeFile -Value "neko" -Encoding UTF8 -Force
+    Write-Host "✅ Configured default prompt theme: neko ($themeFile)" -ForegroundColor Green
+} else {
+    Write-Host "✅ Prompt theme already configured: $((Get-Content $themeFile -Raw).Trim())" -ForegroundColor Green
+}
+
+# 4. Link $PROFILE to shell/windows/Microsoft.PowerShell_profile.ps1
 $profilePath = $PROFILE.CurrentUserAllHosts
 if (-not $profilePath) { $profilePath = $PROFILE }
 $profileDir = Split-Path $profilePath
@@ -64,4 +75,10 @@ if (-not (Test-Path $profilePath) -or -not (Get-Content $profilePath -ErrorActio
     Write-Host "✅ PowerShell profile already linked to $profileSource" -ForegroundColor Green
 }
 
+Write-Host ""
+Write-Host "💡 Windows Prompt Performance Tips:" -ForegroundColor Cyan
+Write-Host "   • If oh-my-posh flashes a window or lags on Enter, update it: winget upgrade JanDeDobbeleer.OhMyPosh" -ForegroundColor Gray
+Write-Host "   • Add oh-my-posh.exe to Windows Defender Exclusions (Virus & threat protection -> Exclusions)" -ForegroundColor Gray
+Write-Host "   • Or enable zero-subprocess native neko prompt (<1ms): [Environment]::SetEnvironmentVariable('AGY_FAST_PROMPT','1','User')" -ForegroundColor Gray
+Write-Host ""
 Write-Host "✨ Setup complete! Open a new PowerShell terminal to start." -ForegroundColor Green
