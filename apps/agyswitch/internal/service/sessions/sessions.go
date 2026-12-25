@@ -332,13 +332,17 @@ func (m *Manager) scanBrainDirectory() ([]model.SessionInfo, error) {
 			if err == nil {
 				stepCount := countLines(logPath)
 				estimatedCost := CalculateSessionCost(stepCount)
-				title, wsDir, projName := parseSessionMetadata(logPath)
+				title, wsDir, projName, latestMsgTime := parseSessionMetadata(logPath)
+				lastActive := info.ModTime()
+				if !latestMsgTime.IsZero() {
+					lastActive = latestMsgTime
+				}
 				results = append(results, model.SessionInfo{
 					ConversationID: e.Name(),
 					Title:          title,
 					WorkspaceDir:   wsDir,
 					ProjectName:    projName,
-					LastActive:     info.ModTime(),
+					LastActive:     lastActive,
 					StepCount:      stepCount,
 					EstimatedCost:  estimatedCost,
 					LogPath:        logPath,
@@ -514,10 +518,10 @@ func (m *Manager) DeleteSession(conversationID string) error {
 	return os.RemoveAll(brainDir)
 }
 
-func parseSessionMetadata(logPath string) (title string, workspaceDir string, projectName string) {
+func parseSessionMetadata(logPath string) (title string, workspaceDir string, projectName string, latestMsgTime time.Time) {
 	f, err := os.Open(logPath)
 	if err != nil {
-		return "Untitled Session", "Default Workspace", "Default Workspace"
+		return "Untitled Session", "Default Workspace", "Default Workspace", time.Time{}
 	}
 	defer f.Close()
 
@@ -529,6 +533,12 @@ func parseSessionMetadata(logPath string) (title string, workspaceDir string, pr
 	for scanner.Scan() {
 		lineCount++
 		lineStr := scanner.Text()
+
+		if ts, ok := extractMessageTimestamp(lineStr); ok {
+			if ts.After(latestMsgTime) {
+				latestMsgTime = ts
+			}
+		}
 
 		// 1. Detect Cwd in tool calls args
 		if workspaceDir == "" {
@@ -609,7 +619,63 @@ func parseSessionMetadata(logPath string) (title string, workspaceDir string, pr
 	}
 
 	projectName = ExtractProjectName(workspaceDir)
-	return title, workspaceDir, projectName
+	return title, workspaceDir, projectName, latestMsgTime
+}
+
+// extractMessageTimestamp extracts an RFC3339/RFC3339Nano timestamp from a transcript JSONL line.
+func extractMessageTimestamp(line string) (time.Time, bool) {
+	for _, key := range []string{`"created_at":"`, `"timestamp":"`} {
+		idx := strings.Index(line, key)
+		if idx == -1 {
+			continue
+		}
+		rest := line[idx+len(key):]
+		end := strings.IndexByte(rest, '"')
+		if end <= 0 {
+			continue
+		}
+		if t, err := time.Parse(time.RFC3339Nano, rest[:end]); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// TimeFilter constants for timeline filtering of sessions and cost.
+const (
+	TimeFilterAll   = 0
+	TimeFilterToday = 1
+	TimeFilter7d    = 2
+	TimeFilter30d   = 3
+)
+
+// FilterSessionsByTime filters sessions whose LastActive falls within the selected time window.
+// timeFilter: 0 = All, 1 = Today (local 00:00:00 to now), 2 = Weekly (last 7d), 3 = Monthly (last 30d).
+func FilterSessionsByTime(sessions []model.SessionInfo, timeFilter int, now time.Time) []model.SessionInfo {
+	if timeFilter == TimeFilterAll {
+		return sessions
+	}
+
+	var cutoff time.Time
+	switch timeFilter {
+	case TimeFilterToday:
+		y, m, d := now.Date()
+		cutoff = time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	case TimeFilter7d:
+		cutoff = now.AddDate(0, 0, -7)
+	case TimeFilter30d:
+		cutoff = now.AddDate(0, 0, -30)
+	default:
+		return sessions
+	}
+
+	var filtered []model.SessionInfo
+	for _, s := range sessions {
+		if !s.LastActive.Before(cutoff) {
+			filtered = append(filtered, s)
+		}
+	}
+	return filtered
 }
 
 func CalculateSessionCost(stepCount int) float64 {

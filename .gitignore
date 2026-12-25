@@ -55,3 +55,5 @@ apps/agyswitch/agyswitch.exe
 
 # agyreview audit reports
 doc/audit/
+audit-captures/
+audit-captures/scan-state.json

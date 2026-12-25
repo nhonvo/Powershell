@@ -20,32 +20,21 @@ type ToolDefinition struct {
 	Description string   `json:"description"`
 }
 
-// GetRegisteredTools returns all registered programs in the agy suite
+// GetRegisteredTools returns all active registered CLI tools in the agy suite.
+// Web-migrated tools (proj, git, docker, mobile, ollama, review) now live in DevTools Studio (http://127.0.0.1:3200).
 func GetRegisteredTools() []ToolDefinition {
 	return []ToolDefinition{
+		{
+			Name:        "bot",
+			BinaryName:  "agybot",
+			Aliases:     []string{"b", "telegram", "tg", "agentbot"},
+			Description: "Antigravity remote Telegram controller, multi-project & research daemon",
+		},
 		{
 			Name:        "switch",
 			BinaryName:  "agyswitch",
 			Aliases:     []string{"s", "acc", "vault", "quota"},
 			Description: "Antigravity context, multi-account vault, model quotas & sessions",
-		},
-		{
-			Name:        "proj",
-			BinaryName:  "agyproj",
-			Aliases:     []string{"p", "ws", "project", "ide"},
-			Description: "Project workspaces registry, stack detection & IDE launchers",
-		},
-		{
-			Name:        "git",
-			BinaryName:  "agygit",
-			Aliases:     []string{"g", "wt", "worktree"},
-			Description: "Multi-Agent Git fleet status & isolated branch worktrees",
-		},
-		{
-			Name:        "docker",
-			BinaryName:  "agydocker",
-			Aliases:     []string{"d", "ram", "ps"},
-			Description: "Container fleet lifecycle & WSL2 RAM/Swap resource guard",
 		},
 		{
 			Name:        "term",
@@ -54,46 +43,16 @@ func GetRegisteredTools() []ToolDefinition {
 			Description: "Terminal font customizer (Windows Terminal) & prompt themes",
 		},
 		{
-			Name:        "mobile",
-			BinaryName:  "agymobile",
-			Aliases:     []string{"m", "remote", "phone", "pwa"},
-			Description: "Mobile cockpit & remote station for Tailscale & SSH",
-		},
-		{
-			Name:        "ollama",
-			BinaryName:  "agyollama",
-			Aliases:     []string{"ai", "llm", "localai", "model"},
-			Description: "Local Ollama daemon, model manager, benchmarking & AI agent cockpit",
-		},
-		{
-			Name:        "aws",
-			BinaryName:  "aws",
-			Aliases:     []string{"cloud", "s3", "localstack"},
-			Description: "AWS Cloud identity, S3 buckets, SQS queues & LocalStack diagnostics",
-		},
-		{
-			Name:        "bot",
-			BinaryName:  "agybot",
-			Aliases:     []string{"b", "telegram", "tg", "agentbot"},
-			Description: "Antigravity remote Telegram controller, multi-project & research daemon",
-		},
-		{
 			Name:        "port",
 			BinaryName:  "agyport",
 			Aliases:     []string{"ports", "killport", "kp", "killports"},
 			Description: "Active network port manager, process killer & smart RAM leverage optimizer",
 		},
 		{
-			Name:        "swarm",
-			BinaryName:  "agyswarm",
-			Aliases:     []string{"sw", "agents", "cockpit-swarm", "agyswarm"},
-			Description: "Multi-Agent Child Terminal Cockpit, PTY keyboard pass-through & Markdown dossiers",
-		},
-		{
-			Name:        "review",
-			BinaryName:  "agyreview",
-			Aliases:     []string{"audit", "reviewer", "agyreview", "sentinel"},
-			Description: "Autonomous Multi-Repo Code Reviewer, 3-Loop Sentinel, Task Remediation & Product Roadmap",
+			Name:        "aws",
+			BinaryName:  "aws",
+			Aliases:     []string{"cloud", "s3", "localstack"},
+			Description: "AWS Cloud identity, S3 buckets, SQS queues & LocalStack diagnostics",
 		},
 	}
 }

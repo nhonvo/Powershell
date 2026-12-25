@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"agyswitch/internal/model"
 	"agyswitch/internal/service/sessions"
@@ -271,6 +272,76 @@ func TestFilterSessions(t *testing.T) {
 	none := sessions.FilterSessions(testSessions, "nonexistent-query-xyz")
 	if len(none) != 0 {
 		t.Errorf("expected 0 sessions, got %d", len(none))
+	}
+}
+
+func TestFilterSessionsByTime(t *testing.T) {
+	loc := time.FixedZone("UTC+7", 7*3600)
+	now := time.Date(2026, 11, 29, 14, 0, 0, 0, loc)
+
+	testSessions := []model.SessionInfo{
+		{ConversationID: "today", LastActive: time.Date(2026, 11, 29, 0, 5, 0, 0, loc)},
+		{ConversationID: "yesterday", LastActive: time.Date(2026, 11, 28, 23, 59, 0, 0, loc)},
+		{ConversationID: "week", LastActive: now.AddDate(0, 0, -6)},
+		{ConversationID: "month", LastActive: now.AddDate(0, 0, -20)},
+		{ConversationID: "old", LastActive: now.AddDate(0, 0, -45)},
+	}
+
+	if got := len(sessions.FilterSessionsByTime(testSessions, sessions.TimeFilterAll, now)); got != 5 {
+		t.Errorf("TimeFilterAll: expected 5, got %d", got)
+	}
+	if got := len(sessions.FilterSessionsByTime(testSessions, sessions.TimeFilterToday, now)); got != 1 {
+		t.Errorf("TimeFilterToday: expected 1, got %d", got)
+	}
+	if got := len(sessions.FilterSessionsByTime(testSessions, sessions.TimeFilter7d, now)); got != 3 {
+		t.Errorf("TimeFilter7d: expected 3, got %d", got)
+	}
+	if got := len(sessions.FilterSessionsByTime(testSessions, sessions.TimeFilter30d, now)); got != 4 {
+		t.Errorf("TimeFilter30d: expected 4, got %d", got)
+	}
+}
+
+func TestDiscoverSessions_NewestMessageTimestamp(t *testing.T) {
+	tmpHome := t.TempDir()
+	brainDir := filepath.Join(tmpHome, ".gemini", "antigravity-cli", "brain")
+
+	// Session 1: older file mtime, but newer message timestamp
+	s1Log := filepath.Join(brainDir, "conv-newer-msg", ".system_generated", "logs", "transcript.jsonl")
+	if err := os.MkdirAll(filepath.Dir(s1Log), 0755); err != nil {
+		t.Fatal(err)
+	}
+	s1Content := "{\"step_index\":0,\"created_at\":\"2026-11-28T10:00:00Z\",\"content\":\"hello\"}\n" +
+		"{\"step_index\":1,\"created_at\":\"2026-11-29T12:00:00Z\",\"content\":\"latest\"}\n"
+	if err := os.WriteFile(s1Log, []byte(s1Content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	_ = os.Chtimes(s1Log, oldTime, oldTime)
+
+	// Session 2: no timestamps in file, falls back to file mtime (between 2026-11-20 and 2026-11-29)
+	s2Log := filepath.Join(brainDir, "conv-fallback-mtime", ".system_generated", "logs", "transcript.jsonl")
+	if err := os.MkdirAll(filepath.Dir(s2Log), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s2Log, []byte("{\"step_index\":0,\"content\":\"no ts\"}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	midTime := time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC)
+	_ = os.Chtimes(s2Log, midTime, midTime)
+
+	mgr := sessions.NewManager(tmpHome)
+	got, err := mgr.DiscoverSessions()
+	if err != nil {
+		t.Fatalf("DiscoverSessions failed: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("expected 2 sessions, got %d", len(got))
+	}
+	if got[0].ConversationID != "conv-newer-msg" {
+		t.Errorf("expected conv-newer-msg first (by newest message timestamp), got %s", got[0].ConversationID)
+	}
+	if !got[1].LastActive.Equal(midTime) {
+		t.Errorf("expected conv-fallback-mtime to fall back to mtime %v, got %v", midTime, got[1].LastActive)
 	}
 }
 

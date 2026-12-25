@@ -1,0 +1,166 @@
+{
+  "projectName": "Powershell",
+  "appUrl": "http://localhost:3000",
+  "apiUrl": "http://localhost:5000",
+  "specDir": "docs/spec",
+  "queueFile": "docs/spec/QUEUE.md",
+  "breakdownDir": "docs/plans",
+  "captureDir": "verification-captures",
+  "scanStateFile": "verification-captures/scan-state.json",
+  "captureRetention": {
+    "gitIgnoreCaptures": true,
+    "keepLastRuns": 3
+  },
+  "antiLoop": {
+    "skipUnchangedCommit": false,
+    "dedupAgainstQueue": true,
+    "maxRetriesPerStory": 2
+  },
+  "userInterrupt": {
+    "allowInlineFixesWhileWaiting": true,
+    "syncInlineFixesToQueue": true
+  },
+  "executionMode": {
+    "mode": "full",
+    "speed": "fast",
+    "maxParallelAgents": 3,
+    "modes": {
+      "full": "Run all enabled crons (news + new features + crawler + UI/code audits + release)",
+      "maintenance": "Maintain & fix bugs only — skips architectureAndNews and crawlerEnricher; runs uiScanner, codeQualityAuditor, queueImplementer, releaseVerifier"
+    },
+    "presets": {
+      "normal": "Sequential queue-by-queue (1 story/turn, lowest token burn)",
+      "fast": "DEFAULT: Parallel read target files + implement + strict unit tests + single chained (tsc && test) + local commit marked BUILT (holds next build, Playwright, git push & deploy for batched ship wave)",
+      "verify": "fast + local next build + targeted 4-viewport Playwright (holds git push & deploy)",
+      "ship": "Batched Wave Gate: 1x next build + 4-viewport Playwright sweep + SPEC/QUEUE VERIFIED sync + git push + 1x Vercel prebuilt deploy",
+      "turbo": "Multi-agent parallel wave execution (fastest, higher token burn)"
+    }
+  },
+  "testPolicy": {
+    "defaultScope": "targeted",
+    "skipE2EOnSmallUi": false,
+    "skipUnitOnCssOnly": true,
+    "skipAllTestsFlag": false,
+    "requireFullGateBeforeRelease": true
+  },
+  "viewports": [
+    {
+      "name": "s23-mobile",
+      "width": 360,
+      "height": 780
+    },
+    {
+      "name": "x200-mobile",
+      "width": 412,
+      "height": 915
+    },
+    {
+      "name": "pad3-portrait",
+      "width": 682,
+      "height": 1024
+    },
+    {
+      "name": "pad3-landscape",
+      "width": 1024,
+      "height": 682
+    },
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "routes": [
+    "/",
+    "/login",
+    "/dashboard"
+  ],
+  "publicRoutes": [
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password"
+  ],
+  "auth": {
+    "enabled": false,
+    "loginEndpoint": "http://localhost:5000/api/v1/auth/login",
+    "credentials": {
+      "email": "admin@example.com",
+      "password": "password123"
+    },
+    "tokenJsonPath": "token",
+    "userJsonPath": "user",
+    "localStorageKeys": [
+      "token",
+      "auth_token"
+    ],
+    "userStorageKey": "user"
+  },
+  "ergonomicsProbes": {
+    "reportOverflowCulprits": true,
+    "checkIosAutoZoomInputs": true,
+    "checkHeaderChromeBudget": true,
+    "maxHeaderChromePx": 180,
+    "generateMarkdownManifest": true
+  },
+  "branches": {
+    "frontend": "dev",
+    "backend": "main",
+    "crawler": "main",
+    "protectMain": true
+  },
+  "crawler": {
+    "enabled": false,
+    "workingDir": "crawler",
+    "schedule": "0 */12 * * *",
+    "scripts": {
+      "enrich": "python3 scripts/enrich_data.py",
+      "images": "python3 scripts/optimize_images.py --dry-run",
+      "verify": "python3 scripts/verify_data.py",
+      "push": "python3 scripts/push_to_api.py",
+      "unitTests": "python3 -m unittest discover -s tests"
+    },
+    "mediaStorage": {
+      "provider": "cloudinary",
+      "maxLogoKb": 25,
+      "maxCoverKb": 120,
+      "cdnEnvVar": "CLOUDINARY_PUBLIC_CDN_URL"
+    },
+    "pushPolicy": {
+      "chunkSize": 50,
+      "dryRunFirst": true,
+      "respectCmsLocks": true
+    }
+  },
+  "gates": {
+    "frontendLint": "npm run lint",
+    "frontendTypecheck": "npx tsc --noEmit",
+    "frontendUnit": "npx vitest run",
+    "frontendBuild": "npm run build",
+    "secretScan": "rg -n \"(npg_|sk_live_|PRIVATE_KEY)\" out/ dist/ .next/ || true",
+    "e2e": "npx playwright test",
+    "backendTest": ""
+  },
+  "discovery": {
+    "rotatingTopics": [
+      "industry standards, regulations, and compliance updates",
+      "UX/accessibility (WCAG 2.2 AA) and Core Web Vitals benchmarks",
+      "security hardening (OWASP Top 10 / ASVS) and auth best practices",
+      "performance, caching, and database query optimization",
+      "product workflows, admin/CMS productivity, and observability"
+    ]
+  },
+  "crons": {
+    "uiScanner": "*/5 * * * *",
+    "queueImplementer": "*/5 * * * *",
+    "architectureAndNews": "0 */6 * * *",
+    "crawlerEnricher": "0 */12 * * *",
+    "codeQualityAuditor": "0 */6 * * *",
+    "releaseVerifier": "*/20 * * * *",
+    "loopMonitor": "*/10 * * * *"
+  }
+}

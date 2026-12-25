@@ -6,8 +6,8 @@ import (
 
 func TestProxy_GetRegisteredTools(t *testing.T) {
 	tools := GetRegisteredTools()
-	if len(tools) != 12 {
-		t.Fatalf("expected 12 tools, got %d", len(tools))
+	if len(tools) != 5 {
+		t.Fatalf("expected 5 active tools, got %d", len(tools))
 	}
 }
 
@@ -19,26 +19,15 @@ func TestProxy_ResolveTool(t *testing.T) {
 		{"switch", "agyswitch"},
 		{"s", "agyswitch"},
 		{"acc", "agyswitch"},
-		{"proj", "agyproj"},
-		{"ws", "agyproj"},
-		{"git", "agygit"},
-		{"wt", "agygit"},
-		{"docker", "agydocker"},
-		{"ram", "agydocker"},
+		{"vault", "agyswitch"},
+		{"quota", "agyswitch"},
 		{"term", "agyterm"},
+		{"t", "agyterm"},
 		{"theme", "agyterm"},
 		{"font", "agyterm"},
-		{"mobile", "agymobile"},
-		{"m", "agymobile"},
-		{"remote", "agymobile"},
-		{"phone", "agymobile"},
-		{"pwa", "agymobile"},
-		{"ollama", "agyollama"},
-		{"ai", "agyollama"},
-		{"llm", "agyollama"},
-		{"localai", "agyollama"},
 		{"aws", "aws"},
 		{"cloud", "aws"},
+		{"s3", "aws"},
 		{"localstack", "aws"},
 		{"bot", "agybot"},
 		{"b", "agybot"},
@@ -48,15 +37,6 @@ func TestProxy_ResolveTool(t *testing.T) {
 		{"ports", "agyport"},
 		{"killport", "agyport"},
 		{"kp", "agyport"},
-		{"swarm", "agyswarm"},
-		{"sw", "agyswarm"},
-		{"agents", "agyswarm"},
-		{"agyswarm", "agyswarm"},
-		{"review", "agyreview"},
-		{"audit", "agyreview"},
-		{"reviewer", "agyreview"},
-		{"agyreview", "agyreview"},
-		{"sentinel", "agyreview"},
 	}
 
 	for _, c := range cases {
@@ -65,6 +45,13 @@ func TestProxy_ResolveTool(t *testing.T) {
 			t.Errorf("failed to resolve %s", c.input)
 		} else if tool.BinaryName != c.expected {
 			t.Errorf("for input %s, expected %s, got %s", c.input, c.expected, tool.BinaryName)
+		}
+	}
+
+	retired := []string{"proj", "git", "docker", "mobile", "ollama", "review"}
+	for _, r := range retired {
+		if tool := ResolveTool(r); tool != nil {
+			t.Errorf("expected retired tool %q to be unregistered, got %s", r, tool.BinaryName)
 		}
 	}
 }

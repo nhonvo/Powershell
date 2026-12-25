@@ -84,7 +84,9 @@
     "workbench.colorTheme": "774ec7ad-d6a0-4d9c-b195-2f54d72ab664",
     "workbench.iconTheme": "symbols",
     "workbench.colorCustomizations": {
-        "terminal.background": "#00000000"
+        "terminal.selectionBackground": "#2563EB",
+        "terminal.selectionForeground": "#FFFFFF",
+        "terminal.inactiveSelectionBackground": "#2563EB88"
     },
     // Sync adjustments
     "workbench.settings.applyToAllProfiles": [
@@ -99,8 +101,10 @@
     "workbench.editorAssociations": {
         "*.csv": "gc-excelviewer-csv-editor",
         "*.ico": "default",
-        "*.ipynb": "jupyter-notebook"
+        "*.ipynb": "jupyter-notebook",
+        "*.md": "vscode.markdown.preview.editor"
     },
+    "markdown.preview.doubleClickToSwitchToEditor": true,
     "explorer.confirmDelete": false,
     "explorer.confirmDragAndDrop": false,
     "explorer.openEditors.visible": 1,
@@ -134,7 +138,6 @@
     "editor.largeFileOptimizations": false,
     "editor.multiCursorLimit": 20000,
     "editor.unicodeHighlight.ambiguousCharacters": false,
-    "mouseWheelZoom": true, // Note: Removed 'editor.' prefix as per VS Code API, or kept if locally recognized.
     "editor.mouseWheelZoom": true,
     "diffEditor.renderSideBySide": true,
     "diffEditor.ignoreTrimWhitespace": false,
@@ -153,7 +156,9 @@
     "terminal.integrated.fontFamily": "'Hack Nerd Font', 'Cascadia Code', monospace",
     "terminal.integrated.fontSize": 14,
     "terminal.integrated.fontWeight": "normal",
-    "terminal.integrated.gpuAcceleration": "off",
+    "terminal.integrated.gpuAcceleration": "on",
+    "terminal.integrated.minimumContrastRatio": 4.5,
+    "terminal.integrated.copyOnSelection": true,
     "terminal.integrated.scrollback": 10000,
     "terminal.integrated.enableMultiLinePasteWarning": "never",
     "terminal.integrated.profiles.windows": {

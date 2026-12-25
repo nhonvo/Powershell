@@ -12,6 +12,8 @@ func GenerateZsh() string {
 	b.WriteString("# =============================================================================\n")
 	b.WriteString("#  AGYX UNIFIED DEVELOPER SUITE — SHELL INITIALIZATION (ZSH / BASH)\n")
 	b.WriteString("#  Auto-generated from Go Single Source of Truth (catalog.go)\n")
+	b.WriteString("#  Web-migrated modules (Apps, Git, Docker, Ollama/MCP, Mobile, Review):\n")
+	b.WriteString("#  DevTools Studio -> http://127.0.0.1:3200\n")
 	b.WriteString("# =============================================================================\n\n")
 
 	// Ensure ~/.local/bin is in PATH
@@ -22,7 +24,7 @@ fi
 `)
 
 	// Clean collisions before declaring functions
-	b.WriteString("unalias proj dclean clh sln-add dlogsu dkstac dkrmac gcmt gmergeu open-file view-file head-file tail-file find-file grep-file ip-info theme 2>/dev/null || true\n\n")
+	b.WriteString("unalias proj dclean clh sln-add dkstac dkrmac gcmt gmergeu open-file view-file head-file tail-file find-file grep-file ip-info theme 2>/dev/null || true\n\n")
 
 	// Suite Native Binaries
 	b.WriteString("# --- Native AGYX Suite Binaries ---\n")
@@ -57,43 +59,20 @@ fi
 	// Functions (Shell State Mutators)
 	b.WriteString(`# --- Shell Functions & State Mutators ---
 proj() {
+    local base_dir="$HOME/projects"
     if [ $# -eq 0 ]; then
-        if [ -x "$HOME/.local/bin/agyproj" ]; then
-            "$HOME/.local/bin/agyproj"
-            local sel_proj="$HOME/.gemini/selected_project.txt"
-            if [ -f "$sel_proj" ]; then
-                local target_dir="$(tr -d '\r\n' < "$sel_proj")"
-                rm -f "$sel_proj"
-                if [ -n "$target_dir" ] && [ -d "$target_dir" ]; then
-                    cd "$target_dir"
-                    echo -e "\033[32m📂 Switched workspace directory to:\033[0m \033[36m$target_dir\033[0m"
-                fi
+        echo -e "\033[36m📂 Workspaces in $base_dir (Web Hub: http://127.0.0.1:3200/apps):\033[0m"
+        local i=1
+        for d in "$base_dir"/*; do
+            if [ -d "$d" ]; then
+                echo -e "  \033[33m[$i]\033[0m \033[32m$(basename "$d")\033[0m \033[90m($d)\033[0m"
+                ((i++))
             fi
-        else
-            local base_dir="$HOME/projects"
-            echo -e "\033[36m📂 Workspaces in $base_dir:\033[0m"
-            local i=1
-            for d in "$base_dir"/*; do
-                if [ -d "$d" ]; then
-                    echo -e "  \033[33m[$i]\033[0m \033[32m$(basename "$d")\033[0m \033[90m($d)\033[0m"
-                    ((i++))
-                fi
-            done
-        fi
+        done
         return 0
     fi
 
     local query="$1"
-    if [ -x "$HOME/.local/bin/agyproj" ]; then
-        local target_dir="$("$HOME/.local/bin/agyproj" cd "$query" 2>/dev/null)"
-        if [ -n "$target_dir" ] && [ -d "$target_dir" ]; then
-            cd "$target_dir"
-            echo -e "\033[32m📂 Switched to:\033[0m \033[36m$(pwd)\033[0m"
-            return 0
-        fi
-    fi
-
-    local base_dir="$HOME/projects"
     local matches=()
     for d in "$base_dir"/*; do
         if [ -d "$d" ]; then
@@ -120,36 +99,16 @@ proj() {
     fi
 }
 
-dlogsu() {
-    if [ $# -gt 0 ]; then
-        agydocker logs "$1"
-    else
-        agydocker
-    fi
-}
-
 gcmt() {
-    if [ -x "$HOME/.local/bin/agygit" ]; then
-        if [ $# -gt 0 ]; then
-            "$HOME/.local/bin/agygit" commit "$*"
-        else
-            "$HOME/.local/bin/agygit" commit
-        fi
-    else
+    if [ $# -gt 0 ]; then
         git commit -m "$*"
+    else
+        git commit
     fi
 }
 
 gmergeu() {
-    if [ -x "$HOME/.local/bin/agygit" ]; then
-        if [ $# -gt 0 ]; then
-            "$HOME/.local/bin/agygit" merge "$1"
-        else
-            "$HOME/.local/bin/agygit"
-        fi
-    else
-        git merge "$@"
-    fi
+    git merge "$@"
 }
 
 dclean() {
@@ -193,12 +152,15 @@ func GeneratePowerShell() string {
 	b.WriteString("# =============================================================================\n")
 	b.WriteString("#  AGYX UNIFIED DEVELOPER SUITE — SHELL INITIALIZATION (POWERSHELL)\n")
 	b.WriteString("#  Auto-generated from Go Single Source of Truth (catalog.go)\n")
+	b.WriteString("#  Web-migrated modules (Apps, Git, Docker, Ollama/MCP, Mobile, Review):\n")
+	b.WriteString("#  DevTools Studio -> http://127.0.0.1:3200\n")
 	b.WriteString("# =============================================================================\n\n")
 
 	// Suite Native Binaries Registration
 	appsList := `"` + strings.Join(GetSuiteApps(), `", "`) + `"`
 	b.WriteString(fmt.Sprintf(`$isWin = $IsWindows -or ($null -ne $env:OS -and $env:OS -like "*Windows*")
 $exeSuffix = if ($isWin) { ".exe" } else { "" }
+$hasWsl = $isWin -and [bool](Get-Command wsl -ErrorAction SilentlyContinue)
 $suiteAppNames = @(%s)
 foreach ($appName in $suiteAppNames) {
     $binPath = Join-Path $HOME ".local/bin/$appName$exeSuffix"
@@ -209,7 +171,7 @@ foreach ($appName in $suiteAppNames) {
     }
     if (Test-Path $binPath) {
         Set-Item -Path "Function:$appName" -Value ([ScriptBlock]::Create("& '$binPath' @args")) -Force
-    } elseif ($isWin -and (Get-Command wsl -ErrorAction SilentlyContinue)) {
+    } elseif ($hasWsl) {
         Set-Item -Path "Function:$appName" -Value ([ScriptBlock]::Create("wsl $appName @args")) -Force
     }
 }
@@ -245,45 +207,29 @@ foreach ($appName in $suiteAppNames) {
 	b.WriteString(`# --- Shell Functions & State Mutators ---
 function proj {
     param([string]$Query)
-    $isWin = $IsWindows -or ($null -ne $env:OS -and $env:OS -like "*Windows*")
-    $exeSuffix = if ($isWin) { ".exe" } else { "" }
+    $baseDir = Join-Path $HOME "projects"
+    if (-not (Test-Path -LiteralPath $baseDir)) {
+        Write-Host "❌ Projects directory not found: $baseDir" -ForegroundColor Red
+        return
+    }
+    $dirs = Get-ChildItem -LiteralPath $baseDir -Directory -ErrorAction SilentlyContinue
     if (-not $Query) {
-        $agyProj = Join-Path $HOME ".local/bin/agyproj$exeSuffix"
-        if (-not (Test-Path $agyProj) -and -not $isWin) { $agyProj = Join-Path $HOME ".local/bin/agyproj" }
-        if (-not (Test-Path $agyProj) -and $Global:ProfileRepoRoot) {
-            $agyProj = Join-Path $Global:ProfileRepoRoot "dist/windows/agyproj.exe"
-            if (-not (Test-Path $agyProj)) { $agyProj = Join-Path $Global:ProfileRepoRoot "bin/agyproj" }
-        }
-        if (Test-Path $agyProj) { & $agyProj }
-        elseif (Get-Command agyproj -ErrorAction SilentlyContinue) { agyproj }
-        elseif ($isWin -and (Get-Command wsl -ErrorAction SilentlyContinue)) { wsl agyproj }
-
-        $userHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
-        $agyHome = if ($env:GEMINI_HOME) { $env:GEMINI_HOME } else { Join-Path $userHome ".gemini" }
-        $projFile = Join-Path $agyHome "selected_project.txt"
-        if (Test-Path -LiteralPath $projFile) {
-            $targetProj = (Get-Content -LiteralPath $projFile -Raw).Trim()
-            Remove-Item -LiteralPath $projFile -Force -ErrorAction SilentlyContinue
-            if ($targetProj -and (Test-Path -LiteralPath $targetProj)) {
-                Set-Location -LiteralPath $targetProj
-                Write-Host "📂 Switched workspace directory to: $targetProj" -ForegroundColor Green
-            }
+        Write-Host "📂 Workspaces in $baseDir (Web Hub: http://127.0.0.1:3200/apps):" -ForegroundColor Cyan
+        $i = 1
+        foreach ($d in $dirs) {
+            Write-Host "  [$i] $($d.Name) ($($d.FullName))" -ForegroundColor Green
+            $i++
         }
         return
     }
 
-    $targetDir = $null
-    if (Get-Command agyproj -ErrorAction SilentlyContinue) {
-        $targetDir = (agyproj cd $Query 2>$null)
-    } elseif ($isWin -and (Get-Command wsl -ErrorAction SilentlyContinue)) {
-        $targetDir = (wsl agyproj cd $Query 2>$null)
-    }
-    if ($targetDir -and (Test-Path -LiteralPath $targetDir)) {
-        Set-Location -LiteralPath $targetDir
-        Write-Host "📂 Switched to: $(Get-Location)" -ForegroundColor Green
+    $matches = @($dirs | Where-Object { $_.Name -imatch $Query })
+    if ($matches.Count -eq 0) {
+        Write-Host "❌ No workspace matching: $Query" -ForegroundColor Red
         return
     }
-    Write-Host "❌ No workspace matching: $Query" -ForegroundColor Red
+    Set-Location -LiteralPath $matches[0].FullName
+    Write-Host "📂 Switched to: $(Get-Location)" -ForegroundColor Green
 }
 
 function dclean {
@@ -296,16 +242,12 @@ function sln-add {
     if ($projs) { dotnet sln add $projs } else { Write-Host "No .csproj projects found." -ForegroundColor Yellow }
 }
 
-function dlogsu {
-    if ($args.Count -gt 0) { agydocker logs $args[0] } else { agydocker }
-}
-
 function gcmt {
-    if ($args.Count -gt 0) { agygit commit ($args -join " ") } else { agygit commit }
+    if ($args.Count -gt 0) { git commit -m ($args -join " ") } else { git commit }
 }
 
 function gmergeu {
-    if ($args.Count -gt 0) { agygit merge $args[0] } else { agygit }
+    git merge @args
 }
 
 function dkstac {

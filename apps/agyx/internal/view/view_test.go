@@ -14,46 +14,39 @@ func TestCockpit_PrintStatus(t *testing.T) {
 	if !strings.Contains(out, "AGYX") {
 		t.Errorf("expected AGYX in output, got %s", out)
 	}
+	if !strings.Contains(out, "http://127.0.0.1:3200") {
+		t.Errorf("expected DevTools Studio URL in output, got %s", out)
+	}
 }
 
 func TestCockpit_Render(t *testing.T) {
 	app := NewCockpitApp()
-	app.ActiveTab = 1
-	app.Render() // should not crash on proj
 
-	app.ActiveTab = 2
-	app.Render() // should not crash on git
-
-	app.ActiveTab = 3
-	app.Render() // should not crash on swarm tab
-
-	app.ActiveTab = 4
-	app.ToolSubIndex = 0 // Docker
+	app.ActiveTab = 0 // Switch
 	app.Render()
-
-	app.ToolSubIndex = 1 // Ports
-	app.Render()
-
-	app.ToolSubIndex = 2 // Ollama
-	app.Render()
-
-	app.ToolSubIndex = 6 // AWS cheat sheet
-	app.Render()        // should not crash on tools tab
-
-	tool := app.getActiveToolBinary()
-	if tool != "aws" {
-		t.Errorf("expected active tool 'aws', got %s", tool)
+	if tool := app.getActiveToolBinary(); tool != "agyswitch" {
+		t.Errorf("expected active tool 'agyswitch', got %s", tool)
 	}
 
-	app.ToolSubIndex = 7 // Code Reviewer
+	app.ActiveTab = 1 // Bot
 	app.Render()
-	tool = app.getActiveToolBinary()
-	if tool != "agyreview" {
-		t.Errorf("expected active tool 'agyreview', got %s", tool)
+	if tool := app.getActiveToolBinary(); tool != "agybot" {
+		t.Errorf("expected active tool 'agybot', got %s", tool)
 	}
 
-	app.ActiveTab = 3
-	if app.getActiveToolBinary() != "agybot" {
-		t.Errorf("expected active tool 'agybot', got %s", app.getActiveToolBinary())
+	app.ActiveTab = 2 // Ports
+	app.Render()
+	if tool := app.getActiveToolBinary(); tool != "agyport" {
+		t.Errorf("expected active tool 'agyport', got %s", tool)
+	}
+
+	app.ActiveTab = 3 // Tools drawer
+	expectedSubTools := []string{"agyport", "agyterm", "agybot", "aws"}
+	for idx, expected := range expectedSubTools {
+		app.ToolSubIndex = idx
+		app.Render()
+		if tool := app.getActiveToolBinary(); tool != expected {
+			t.Errorf("for ToolSubIndex %d expected active tool '%s', got %s", idx, expected, tool)
+		}
 	}
 }

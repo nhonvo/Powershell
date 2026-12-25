@@ -13,9 +13,13 @@ func TestGenerateZsh(t *testing.T) {
 
 	requiredSnippets := []string{
 		"export PATH=\"$HOME/.local/bin:$PATH\"",
-		"alias agydocker=\"$HOME/.local/bin/agydocker\"",
+		"alias agybot=\"$HOME/.local/bin/agybot\"",
+		"alias agyswitch=\"$HOME/.local/bin/agyswitch\"",
+		"alias agyterm=\"$HOME/.local/bin/agyterm\"",
+		"alias agyx=\"$HOME/.local/bin/agyx\"",
+		"alias agyport=\"$HOME/.local/bin/agyport\"",
 		"alias dk=\"docker ps\"",
-		"alias gsu=\"$HOME/.local/bin/agygit\"",
+		"http://127.0.0.1:3200",
 		"proj() {",
 		"dclean() {",
 	}
@@ -23,6 +27,13 @@ func TestGenerateZsh(t *testing.T) {
 	for _, s := range requiredSnippets {
 		if !strings.Contains(out, s) {
 			t.Errorf("expected zsh script to contain '%s'", s)
+		}
+	}
+
+	retiredBins := []string{"agymobile", "agydocker", "agyproj", "agyollama", "agyreview", "agygit"}
+	for _, retired := range retiredBins {
+		if strings.Contains(out, retired) {
+			t.Errorf("expected zsh script NOT to contain retired binary '%s'", retired)
 		}
 	}
 }
@@ -34,8 +45,9 @@ func TestGeneratePowerShell(t *testing.T) {
 	}
 
 	requiredSnippets := []string{
-		"$suiteAppNames = @(\"agyswitch\"",
-		"Set-Alias -Name 'agyd' -Value 'agydocker' -Force",
+		"$suiteAppNames = @(\"agybot\", \"agyswitch\", \"agyterm\", \"agyx\", \"agyport\")",
+		"Set-Alias -Name 'agys' -Value 'agyswitch' -Force",
+		"http://127.0.0.1:3200",
 		"function proj {",
 		"function dclean {",
 	}
@@ -43,6 +55,13 @@ func TestGeneratePowerShell(t *testing.T) {
 	for _, s := range requiredSnippets {
 		if !strings.Contains(out, s) {
 			t.Errorf("expected powershell script to contain '%s'", s)
+		}
+	}
+
+	retiredBins := []string{"agymobile", "agydocker", "agyproj", "agyollama", "agyreview", "agygit"}
+	for _, retired := range retiredBins {
+		if strings.Contains(out, retired) {
+			t.Errorf("expected powershell script NOT to contain retired binary '%s'", retired)
 		}
 	}
 }

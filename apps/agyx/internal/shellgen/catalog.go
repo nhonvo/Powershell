@@ -4,7 +4,7 @@ package shellgen
 type CommandType int
 
 const (
-	// SuiteApp: executes an AGYX Go native binary (agydocker, agygit, agyproj, etc.)
+	// SuiteApp: executes an AGYX Go native binary (agybot, agyswitch, agyterm, agyx, agyport)
 	SuiteApp CommandType = iota
 	// ExternalCli: executes an external CLI tool directly (dotnet, git, docker, aws)
 	ExternalCli
@@ -24,21 +24,15 @@ type AliasSpec struct {
 	Description string      `json:"description,omitempty"`
 }
 
-// GetSuiteApps returns all native AGYX Go suite binaries
+// GetSuiteApps returns all active native AGYX Go suite binaries.
+// Web-migrated apps (Workspaces, Git, Docker, Mobile, Ollama, Review) live in DevTools Studio (http://127.0.0.1:3200).
 func GetSuiteApps() []string {
 	return []string{
+		"agybot",
 		"agyswitch",
-		"agyproj",
-		"agygit",
-		"agydocker",
 		"agyterm",
 		"agyx",
-		"agymobile",
-		"agyollama",
-		"agybot",
 		"agyport",
-		"agyswarm",
-		"agyreview",
 	}
 }
 
@@ -54,71 +48,51 @@ func GetCatalog() []AliasSpec {
 		{Name: "agy-account", Category: "Suite", Type: SuiteApp, Target: "agyswitch", Description: "Alias for agyswitch"},
 		{Name: "agy-acc", Category: "Suite", Type: SuiteApp, Target: "agyswitch", Description: "Alias for agyswitch"},
 		{Name: "agy-quota", Category: "Suite", Type: SuiteApp, Target: "agyswitch", Args: []string{"launch-quota"}, Description: "Launch quota monitor"},
-		{Name: "agyp", Category: "Suite", Type: SuiteApp, Target: "agyproj", Description: "Quick launch Workspace Navigator"},
-		{Name: "agyg", Category: "Suite", Type: SuiteApp, Target: "agygit", Description: "Quick launch Git Fleet manager"},
-		{Name: "agyd", Category: "Suite", Type: SuiteApp, Target: "agydocker", Description: "Quick launch Container Fleet manager"},
 		{Name: "agyt", Category: "Suite", Type: SuiteApp, Target: "agyterm", Description: "Quick launch Terminal Theme & Font manager"},
-		{Name: "agym", Category: "Suite", Type: SuiteApp, Target: "agymobile", Description: "Quick launch Mobile & Tailscale Station"},
-		{Name: "agyo", Category: "Suite", Type: SuiteApp, Target: "agyollama", Description: "Quick launch Local Ollama AI Cockpit"},
+		{Name: "agyb", Category: "Suite", Type: SuiteApp, Target: "agybot", Description: "Quick launch AgyBot Telegram Controller"},
 		{Name: "agyport", Category: "Suite", Type: SuiteApp, Target: "agyport", Description: "Quick launch Port & RAM Manager"},
 		{Name: "agy-port", Category: "Suite", Type: SuiteApp, Target: "agyport", Description: "Alias for agyport"},
 		{Name: "killport", Category: "Suite", Type: SuiteApp, Target: "agyport", Args: []string{"kill"}, Description: "Kill process listening on specified port"},
 		{Name: "kp", Category: "Suite", Type: SuiteApp, Target: "agyport", Args: []string{"kill"}, Description: "Shortcut to kill port"},
 		{Name: "ports", Category: "Suite", Type: SuiteApp, Target: "agyport", Args: []string{"ls"}, Description: "List all listening network ports"},
-		{Name: "agyswarm", Category: "Suite", Type: SuiteApp, Target: "agyswarm", Description: "Launch Multi-Agent Child Terminal Cockpit & PTY Swarm"},
-		{Name: "swarm", Category: "Suite", Type: SuiteApp, Target: "agyswarm", Description: "Quick launch agyswarm Cockpit"},
-		{Name: "agysw-swarm", Category: "Suite", Type: SuiteApp, Target: "agyswarm", Description: "Alias for agyswarm"},
-		{Name: "agyreview", Category: "Suite", Type: SuiteApp, Target: "agyreview", Description: "Launch Autonomous Code Reviewer & Sentinel Cockpit"},
-		{Name: "agyrv", Category: "Suite", Type: SuiteApp, Target: "agyreview", Description: "Alias for agyreview"},
-		{Name: "agy-review", Category: "Suite", Type: SuiteApp, Target: "agyreview", Description: "Alias for agyreview"},
-		{Name: "codereview", Category: "Suite", Type: SuiteApp, Target: "agyreview", Description: "Run agyreview code review"},
 
 		// =========================================================================
-		// 2. DOCKER & CONTAINER SHORTCUTS
+		// 2. DOCKER & CONTAINER SHORTCUTS (Web GUI: http://127.0.0.1:3200/docker)
 		// =========================================================================
 		{Name: "dk", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"ps"}, Description: "List running containers"},
 		{Name: "dps", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"ps"}, Description: "List running containers"},
 		{Name: "containers", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"ps"}, Description: "List running containers"},
 		{Name: "dimg", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"images"}, Description: "List local docker images"},
 		{Name: "dlogs", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"logs"}, Description: "View container logs"},
-		{Name: "dku", Category: "Docker", Type: SuiteApp, Target: "agydocker", Description: "Interactive Docker container TUI"},
-		{Name: "dki", Category: "Docker", Type: SuiteApp, Target: "agydocker", Description: "Interactive Docker container TUI"},
-		{Name: "dkcl", Category: "Docker", Type: SuiteApp, Target: "agydocker", Description: "Interactive Docker dashboard"},
-		{Name: "dimgu", Category: "Docker", Type: SuiteApp, Target: "agydocker", Description: "Interactive Docker image manager"},
-		{Name: "docker-health", Category: "Docker", Type: SuiteApp, Target: "agydocker", Args: []string{"ram"}, Description: "Display WSL2 RAM & Swap usage"},
-		{Name: "dkprune", Category: "Docker", Type: SuiteApp, Target: "agydocker", Args: []string{"prune"}, Description: "Prune unused docker resources"},
-		{Name: "fix-volume", Category: "Docker", Type: SuiteApp, Target: "agydocker", Args: []string{"prune"}, Description: "Reclaim volume space"},
-		{Name: "fix-image", Category: "Docker", Type: SuiteApp, Target: "agydocker", Args: []string{"prune"}, Description: "Reclaim unused image space"},
+		{Name: "dkprune", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"system", "prune", "-f"}, Description: "Prune unused docker resources"},
+		{Name: "fix-volume", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"volume", "prune", "-f"}, Description: "Reclaim volume space"},
+		{Name: "fix-image", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"image", "prune", "-f"}, Description: "Reclaim unused image space"},
 		{Name: "dkcpu", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "up"}, Description: "Docker compose up"},
 		{Name: "dcup", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "up"}, Description: "Docker compose up"},
 		{Name: "dkcpub", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "up", "--build"}, Description: "Docker compose up with build"},
 		{Name: "dcupb", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "up", "--build"}, Description: "Docker compose up with build"},
 		{Name: "dkcpd", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "down"}, Description: "Docker compose down"},
-		{Name: "dcdown", Category: "Docker", Type: SuiteApp, Target: "agydocker", Args: []string{"down"}, Description: "Compose down or container down"},
-		{Name: "dlogsu", Category: "Docker", Type: ShellFunction, Target: "dlogsu", Description: "Tail container logs with agydocker"},
+		{Name: "dcdown", Category: "Docker", Type: ExternalCli, Target: "docker", Args: []string{"compose", "down"}, Description: "Docker compose down"},
 		{Name: "dkstac", Category: "Docker", Type: ShellFunction, Target: "dkstac", Description: "Stop all running containers"},
 		{Name: "dkrmac", Category: "Docker", Type: ShellFunction, Target: "dkrmac", Description: "Remove all stopped containers"},
 
 		// =========================================================================
-		// 3. GIT & VCS SHORTCUTS
+		// 3. GIT & VCS SHORTCUTS (Web GUI: http://127.0.0.1:3200/git)
 		// =========================================================================
 		{Name: "gs", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"status"}, Description: "Git status"},
 		{Name: "gsi", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"status"}, Description: "Git status"},
-		{Name: "gsu", Category: "Git", Type: SuiteApp, Target: "agygit", Description: "Interactive Git Fleet dashboard"},
 		{Name: "gd", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"diff"}, Description: "Git diff"},
 		{Name: "glo", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"log", "--graph", "--oneline", "--decorate"}, Description: "Compact git graph"},
-		{Name: "glg", Category: "Git", Type: SuiteApp, Target: "agygit", Args: []string{"graph"}, Description: "Interactive Git log graph"},
-		{Name: "glog", Category: "Git", Type: SuiteApp, Target: "agygit", Args: []string{"log"}, Description: "Interactive Git log"},
+		{Name: "glg", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"log", "--graph", "--oneline", "--decorate"}, Description: "Compact git log graph"},
+		{Name: "glog", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"log", "--oneline", "-n", "20"}, Description: "Compact recent git log"},
 		{Name: "gb", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"branch"}, Description: "List git branches"},
-		{Name: "gbr", Category: "Git", Type: SuiteApp, Target: "agygit", Description: "Interactive Git branch switcher"},
-		{Name: "gbu", Category: "Git", Type: SuiteApp, Target: "agygit", Description: "Interactive Git branch switcher"},
 		{Name: "co", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"checkout"}, Description: "Git checkout"},
 		{Name: "cob", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"checkout", "-b"}, Description: "Create & switch to new git branch"},
 		{Name: "gbd", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"branch", "-d"}, Description: "Delete git branch"},
 		{Name: "ga", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"add", "."}, Description: "Stage all changes"},
 		{Name: "gunstage", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"restore", "--staged", "."}, Description: "Unstage all changes"},
 		{Name: "gca", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"commit", "--amend"}, Description: "Amend previous commit"},
-		{Name: "gundo", Category: "Git", Type: SuiteApp, Target: "agygit", Args: []string{"undo"}, Description: "Undo last commit safely"},
+		{Name: "gundo", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"reset", "--soft", "HEAD~1"}, Description: "Undo last commit safely"},
 		{Name: "git-undo", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"reset", "--soft", "HEAD~1"}, Description: "Soft reset previous commit"},
 		{Name: "gr", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"reset", "--soft", "HEAD~1"}, Description: "Soft reset previous commit"},
 		{Name: "grh", Category: "Git", Type: ExternalCli, Target: "git", Args: []string{"reset", "--hard"}, Description: "Hard reset working directory"},
@@ -196,10 +170,8 @@ func GetCatalog() []AliasSpec {
 		{Name: "sqsattr", Category: "AWS", Type: ExternalCli, Target: "aws", Args: []string{"sqs", "get-queue-attributes"}, Description: "Get SQS queue attributes"},
 
 		// =========================================================================
-		// 6. COCKPIT, AI & VAULT
+		// 6. COCKPIT & VAULT (AI/Ollama & MCP: http://127.0.0.1:3200/mcp)
 		// =========================================================================
-		{Name: "ai", Category: "Cockpit", Type: SuiteApp, Target: "agyx", Args: []string{"ai"}, Description: "Launch AI Cockpit"},
-		{Name: "cai", Category: "Cockpit", Type: SuiteApp, Target: "agyx", Args: []string{"ai"}, Description: "Launch AI Cockpit"},
 		{Name: "cc", Category: "Cockpit", Type: SuiteApp, Target: "agyx", Description: "Launch Master Cockpit"},
 		{Name: "ccd", Category: "Cockpit", Type: SuiteApp, Target: "agyx", Description: "Launch Master Cockpit"},
 		{Name: "reset-agy", Category: "Cockpit", Type: SuiteApp, Target: "agyswitch", Args: []string{"status"}, Description: "Reset active Antigravity account"},

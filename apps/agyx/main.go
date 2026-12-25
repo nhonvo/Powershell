@@ -41,7 +41,7 @@ func main() {
 	case "port", "ports":
 		if len(os.Args) == 2 {
 			app := view.NewCockpitApp()
-			app.ActiveTab = 4
+			app.ActiveTab = 2
 			if err := app.RunInteractive(); err != nil {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 				os.Exit(1)
@@ -51,7 +51,7 @@ func main() {
 
 	case "tools", "util", "utils":
 		app := view.NewCockpitApp()
-		app.ActiveTab = 6
+		app.ActiveTab = 3
 		if err := app.RunInteractive(); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
@@ -90,40 +90,30 @@ Usage:
   agyx ls                          List all registered tools and their aliases
 
 Registered Module Proxies:
-  agyx switch [args...]            Proxy to 'agyswitch' (Context, Quota, Vault, Skills)
-       Aliases: s, acc, vault, quota
-  agyx proj [args...]              Proxy to 'agyproj' (Workspaces, Stack Detector, IDE)
-       Aliases: p, ws, project, ide
-  agyx git [args...]               Proxy to 'agygit' (Multi-Agent Git Fleet & Worktrees)
-       Aliases: g, wt, worktree
-  agyx docker [args...]            Proxy to 'agydocker' (Container Fleet & WSL2 RAM Guard)
-       Aliases: d, ram, ps
-  agyx term [args...]              Proxy to 'agyterm' (Terminal Fonts & Shell Themes)
-       Aliases: t, theme, font
-  agyx mobile [args...]            Proxy to 'agymobile' (Mobile Cockpit & Remote Station)
-       Aliases: m, remote, phone, pwa
-  agyx ollama [args...]            Proxy to 'agyollama' (Local Ollama & Open LLM AI Cockpit)
-       Aliases: ai, llm, localai, model
-  agyx aws [args...]               Proxy to 'aws' (AWS Cloud Identity, S3 & LocalStack)
-       Aliases: cloud, s3, localstack
   agyx bot [args...]               Proxy to 'agybot' (Telegram Remote Controller, Multi-Project & Research)
        Aliases: b, telegram, tg, agentbot
+  agyx switch [args...]            Proxy to 'agyswitch' (Context, Quota, Vault, Sessions)
+       Aliases: s, acc, vault, quota
+  agyx term [args...]              Proxy to 'agyterm' (Terminal Fonts & Shell Themes)
+       Aliases: t, theme, font
   agyx port [args...]              Proxy to 'agyport' (Port Manager, Kill Ports & RAM Leverage)
-       Aliases: ports, killport, kp
+       Aliases: ports, killport, kp, killports
+  agyx aws [args...]               Proxy to 'aws' (AWS Cloud Identity, S3 & LocalStack)
+       Aliases: cloud, s3, localstack
+
+Web-Migrated Modules (DevTools Studio):
+  Workspaces, Git, Docker, Ollama/MCP, Mobile/Tunnels & Code Review have migrated to
+  DevTools Studio Web GUI: http://127.0.0.1:3200 (/, /apps, /git, /docker, /mcp, /ports, /skills)
 
 Examples:
   agyx bot                         Print AgyBot cockpit status & registered projects
   agyx bot daemon                  Start background Telegram bot server
   agyx switch                      Launch interactive Antigravity switcher
-  agyx proj ls                     List registered workspaces
-  agyx git worktree add agent/test Create isolated AI agent worktree
-  agyx docker ram                  Display real-time WSL2 RAM & Swap headroom
   agyx term theme neko             Switch shell prompt theme to 'neko'
   agyx term font Ubuntu "Hack Nerd Font" 13 Set Windows Terminal font
-  agyx mobile                      Launch mobile cockpit station
-  agyx mobile serve                Start mobile web dashboard on port 7890
-  agyx ollama status               Check local Ollama daemon status
-  agyx ollama run qwen2.5-coder:7b Launch interactive local AI pair programming`)
+  agyx port ls                     List all active listening ports
+  agyx port kill 3000              Terminate process listening on port 3000
+  agyx aws whoami                  Check active AWS caller identity`)
 }
 
 func printSuiteStatus() {

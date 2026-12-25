@@ -1,0 +1,63 @@
+{
+  "version": "5.0",
+  "format": "whole-app-system-standard",
+  "ssotCsv": "references/ui-ux-rules.csv",
+  "ruleCount": 70,
+  "viewports": [
+    { "id": "s23-mobile", "width": 360, "height": 780, "type": "mobile" },
+    { "id": "x200-mobile", "width": 412, "height": 915, "type": "mobile" },
+    { "id": "pad3-portrait", "width": 682, "height": 1024, "type": "tablet" },
+    { "id": "pad3-landscape", "width": 1024, "height": 682, "type": "tablet" },
+    { "id": "desktop", "width": 1280, "height": 800, "type": "desktop" }
+  ],
+  "zIndexScale": {
+    "header": 30,
+    "mobileBottomNav": 40,
+    "drawerAndModal": 50,
+    "toastAndCommandPalette": 60
+  },
+  "appMainTree": {
+    "routes": [
+      "/",
+      "/<entity>",
+      "/<entity>/[id]",
+      "/search",
+      "/notifications",
+      "/login",
+      "/signup",
+      "/profile",
+      "/admin",
+      "/ops",
+      "/not-found",
+      "/error"
+    ],
+    "srcFolders": [
+      "src/app/ (pages + api routes + not-found.tsx + error.tsx + manifest.ts)",
+      "src/components/AppShell.tsx (52px Navbar + Bell Notify + 220px Sidebar + 240ms Drawer + 4-tab BottomNav)",
+      "src/components/ui/primitives.tsx (Card, Button, Input, Switch, Checkbox, Badge, Modal, Skeleton)",
+      "src/components/PaginationBar.tsx (6/12/24 rows, text-base sm:text-xs select)",
+      "src/components/CommandPalette.tsx (Cmd+K global search, nav & actions)",
+      "src/components/NotificationPopover.tsx (Bell unread badge, list, Mark All Read)",
+      "src/lib/ (pure business logic + co-located *.test.ts)",
+      "src/types/ (shared TypeScript + Zod schemas)"
+    ]
+  },
+  "categoryRuleIndex": {
+    "chrome_shell": ["U03", "U04", "U13", "U14", "U22", "U23", "U30", "U33", "U36", "U37", "U38", "U48", "U52", "U60"],
+    "overview": ["U01", "U04", "U05", "U06", "U07", "U08", "U15", "U17", "U22", "U23", "U33", "U51", "U56", "U58"],
+    "list_store": ["U02", "U03", "U04", "U05", "U07", "U12", "U15", "U19", "U29", "U34", "U51", "U57"],
+    "detail": ["U03", "U04", "U05", "U09", "U10", "U11", "U16", "U20", "U21", "U32", "U47", "U59"],
+    "modal_form": ["U02", "U03", "U09", "U11", "U16", "U18", "U27", "U28", "U30", "U35", "U54"],
+    "charts_tables": ["U04", "U15", "U22", "U23", "U26", "U29", "U33", "U53", "U57"],
+    "reader_terminal": ["U03", "U04", "U10", "U23", "U24", "U25", "U31", "U55", "U59", "U63"],
+    "content_blog_studio": ["U31", "U61", "U62", "U63", "U64", "U65", "U66", "U67", "U68", "U69", "U70"],
+    "auth_profile_admin": ["U02", "U03", "U09", "U11", "U18", "U19", "U28", "U32", "U39", "U40", "U41", "U42", "U50", "U53", "U54", "U66", "U67"],
+    "global_functions": ["U48", "U51", "U52", "U53", "U54", "U55", "U56", "U57", "U58", "U59", "U60", "U68", "U70"],
+    "system_tree_arch": ["U43", "U44", "U45", "U46", "U47", "U48", "U49", "U50", "U60"]
+  },
+  "automatedChecks": {
+    "hardcodedColorsGrep": "bg-(slate|gray|zinc|emerald|amber|rose|indigo)-|text-(slate|gray|zinc)-",
+    "playwrightScript": "scripts/capture_and_verify.mjs --force --screenshots",
+    "driftReportOutput": "docs/spec/UI_DRIFT_REPORT.json"
+  }
+}

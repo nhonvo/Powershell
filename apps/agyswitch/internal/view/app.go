@@ -46,6 +46,7 @@ type App struct {
 	SessionViewMode      int    // 0 = Grouped by Project, 1 = Flat Chronological
 	SessionFilterProject string // "" = All Projects, or specific project name
 	SessionSortMode      int    // 0 = Newest Time, 1 = Highest Cost, 2 = Most Steps
+	SessionTimeFilter    int    // 0 = All, 1 = Today, 2 = 7d, 3 = 30d
 	SessionScope         int    // 0 = CLI Only (/resume matching) [Default], 1 = All (incl. Subagents)
 	tabSwitched          bool
 
@@ -876,13 +877,26 @@ func (a *App) Run() error {
 				oldState, _ = term.MakeRaw(fd)
 				fmt.Print("\033[?1049h\033[?25l")
 			}
-		case 't', 'T': // Seed account context with template rules & skills
+		case 't', 'T': // Seed account context (Tab 0) or Cycle Timeline Filter (Tab 3)
 			if a.ActiveTab == 0 && a.SelectedIndex < len(accs) {
 				target := accs[a.SelectedIndex].AccountName
 				if err := a.Seeder.SeedAccount(target); err != nil {
 					a.StatusMsg = fmt.Sprintf("\033[31mError seeding '%s': %v\033[0m", target, err)
 				} else {
 					a.StatusMsg = fmt.Sprintf("\033[32mSuccessfully seeded '%s' from ~/.gemini_template\033[0m", target)
+				}
+			} else if a.ActiveTab == 3 {
+				a.SessionTimeFilter = (a.SessionTimeFilter + 1) % 4
+				a.SelectedIndex = 0
+				switch a.SessionTimeFilter {
+				case sessions.TimeFilterToday:
+					a.StatusMsg = "\033[32mTimeline: Today\033[0m"
+				case sessions.TimeFilter7d:
+					a.StatusMsg = "\033[32mTimeline: Weekly (7d)\033[0m"
+				case sessions.TimeFilter30d:
+					a.StatusMsg = "\033[32mTimeline: Monthly (30d)\033[0m"
+				default:
+					a.StatusMsg = "\033[32mTimeline: All Time\033[0m"
 				}
 			}
 		case 'x', 'X': // Tiered Account Reset Modal
@@ -1065,7 +1079,7 @@ func (a *App) Render(accs []model.AccountInfo, sessionsList []model.SessionInfo)
 			b.WriteString(" 🛠️  \033[1;33m[MANAGE]\033[0m  N: Create New Rule · D: Delete Rule File    💡 \033[1;35m[?]\033[0m Help   ❌ \033[1;31m[QUIT]\033[0m Esc/Q\033[K\r\n")
 		case 3:
 			b.WriteString(" ⚙️  \033[1;34m[NAV]\033[0m  Tab/1-4 · ↑/↓ (j/k) · n/p: Page    🚀 \033[1;32m[SESSION]\033[0m  Enter/C: Resume · V: Log · W: VS Code · D: Del\033[K\r\n")
-			b.WriteString(" 🔍 \033[1;36m[SEARCH/VIEW]\033[0m  /: Search · Space/E: Exp/Col · A: Scope · G: Group/Flat · F: Filter · O: Sort    💡 \033[1;35m[?]\033[0m Help   ❌ \033[1;31m[QUIT]\033[0m Esc/Q\033[K\r\n")
+			b.WriteString(" 🔍 \033[1;36m[SEARCH/VIEW]\033[0m  /: Search · Space/E: Exp/Col · A: Scope · G: Group/Flat · F: Filter · T: Time · O: Sort    💡 \033[1;35m[?]\033[0m Help   ❌ \033[1;31m[QUIT]\033[0m Esc/Q\033[K\r\n")
 		}
 	}
 
@@ -1285,6 +1299,9 @@ func (a *App) getPreparedSessions() []model.SessionInfo {
 		filtered = raw
 	}
 
+	// 2b. Filter by timeline window if set
+	filtered = sessions.FilterSessionsByTime(filtered, a.SessionTimeFilter, time.Now())
+
 	// 3. Sort the sessions according to SessionSortMode
 	switch a.SessionSortMode {
 	case 1: // Highest Cost
@@ -1420,20 +1437,32 @@ func (a *App) renderSessionsTab(b *strings.Builder, sessionsList []model.Session
 		scopeStr = "All incl. Subagents"
 	}
 
+	var timeLabel string
+	switch a.SessionTimeFilter {
+	case sessions.TimeFilterToday:
+		timeLabel = "Today"
+	case sessions.TimeFilter7d:
+		timeLabel = "7d"
+	case sessions.TimeFilter30d:
+		timeLabel = "30d"
+	default:
+		timeLabel = "All"
+	}
+
 	if width < 80 {
 		fmt.Fprintf(b, " 📊 \033[1;36mSessions\033[0m (%d sess · \033[1;32m$%0.2f\033[0m)\033[K\r\n", len(sessionsList), totalSpend)
 		filterStr := "All"
 		if a.SessionFilterProject != "" {
 			filterStr = a.SessionFilterProject
 		}
-		fmt.Fprintf(b, "   \033[33m[%s · %s · %s · %s]\033[0m\033[K\r\n", modeStr, sortLabel, scopeStr, truncateString(filterStr, 14))
+		fmt.Fprintf(b, "   \033[33m[%s · %s · %s · %s · %s]\033[0m\033[K\r\n", modeStr, sortLabel, timeLabel, scopeStr, truncateString(filterStr, 14))
 	} else {
 		filterBadge := ""
 		if a.SessionFilterProject != "" {
 			filterBadge = fmt.Sprintf(" · \033[33mFilter: %s\033[0m", a.SessionFilterProject)
 		}
-		fmt.Fprintf(b, " 📊 \033[1;36mAntigravity Sessions (%d total · %d steps · \033[1;32mEst: $%0.4f\033[1;36m) · [%s · %s · \033[1;33m%s\033[1;36m]%s:\033[0m\033[K\r\n\033[K\r\n",
-			len(sessionsList), totalSteps, totalSpend, modeStr, sortLabel, scopeStr, filterBadge)
+		fmt.Fprintf(b, " 📊 \033[1;36mAntigravity Sessions (%d total · %d steps · \033[1;32mEst: $%0.4f\033[1;36m) · [%s · %s · %s · \033[1;33m%s\033[1;36m]%s:\033[0m\033[K\r\n\033[K\r\n",
+			len(sessionsList), totalSteps, totalSpend, modeStr, sortLabel, timeLabel, scopeStr, filterBadge)
 	}
 
 	// Interactive Search Bar Display

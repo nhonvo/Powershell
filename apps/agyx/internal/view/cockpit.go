@@ -17,8 +17,8 @@ import (
 )
 
 type CockpitApp struct {
-	ActiveTab    int // 0: Switch, 1: Proj, 2: Git, 3: Swarm, 4: Tools
-	ToolSubIndex int // 0: Docker, 1: Ports, 2: Ollama, 3: Term, 4: Mobile, 5: Bot, 6: AWS
+	ActiveTab    int // 0: Switch, 1: Bot, 2: Ports, 3: Tools
+	ToolSubIndex int // 0: Port, 1: Term, 2: Bot, 3: AWS
 	StatusMsg    string
 	tabSwitched  bool
 }
@@ -48,8 +48,8 @@ func (a *CockpitApp) RunInteractive() error {
 
 	fmt.Print("\033[?1049h\033[?25l")
 
-	const totalTabs = 5
-	const totalTools = 8
+	const totalTabs = 4
+	const totalTools = 4
 
 	for {
 		a.Render()
@@ -82,7 +82,7 @@ func (a *CockpitApp) RunInteractive() error {
 					a.tabSwitched = true
 					continue
 				case 'A': // Up
-					if a.ActiveTab == 4 {
+					if a.ActiveTab == 3 {
 						a.ToolSubIndex = (a.ToolSubIndex + totalTools - 1) % totalTools
 					} else {
 						a.ActiveTab = (a.ActiveTab + totalTabs - 1) % totalTabs
@@ -90,7 +90,7 @@ func (a *CockpitApp) RunInteractive() error {
 					}
 					continue
 				case 'B': // Down
-					if a.ActiveTab == 4 {
+					if a.ActiveTab == 3 {
 						a.ToolSubIndex = (a.ToolSubIndex + 1) % totalTools
 					} else {
 						a.ActiveTab = (a.ActiveTab + 1) % totalTabs
@@ -118,19 +118,16 @@ func (a *CockpitApp) RunInteractive() error {
 		case '4':
 			a.ActiveTab = 3
 			a.tabSwitched = true
-		case '5':
-			a.ActiveTab = 4
-			a.tabSwitched = true
 		case 'j', 'J':
-			if a.ActiveTab == 4 {
+			if a.ActiveTab == 3 {
 				a.ToolSubIndex = (a.ToolSubIndex + 1) % totalTools
 			}
 		case 'k', 'K':
-			if a.ActiveTab == 4 {
+			if a.ActiveTab == 3 {
 				a.ToolSubIndex = (a.ToolSubIndex + totalTools - 1) % totalTools
 			}
-		case 'd', 'D':
-			if a.ActiveTab == 4 {
+		case 'p', 'P':
+			if a.ActiveTab == 3 {
 				if a.ToolSubIndex == 0 {
 					toolName := a.getActiveToolBinary()
 					a.launchTool(toolName, fd, oldState)
@@ -139,8 +136,8 @@ func (a *CockpitApp) RunInteractive() error {
 					a.tabSwitched = true
 				}
 			}
-		case 'p', 'P':
-			if a.ActiveTab == 4 {
+		case 't', 'T':
+			if a.ActiveTab == 3 {
 				if a.ToolSubIndex == 1 {
 					toolName := a.getActiveToolBinary()
 					a.launchTool(toolName, fd, oldState)
@@ -149,8 +146,8 @@ func (a *CockpitApp) RunInteractive() error {
 					a.tabSwitched = true
 				}
 			}
-		case 'o', 'O':
-			if a.ActiveTab == 4 {
+		case 'b', 'B':
+			if a.ActiveTab == 3 {
 				if a.ToolSubIndex == 2 {
 					toolName := a.getActiveToolBinary()
 					a.launchTool(toolName, fd, oldState)
@@ -159,8 +156,8 @@ func (a *CockpitApp) RunInteractive() error {
 					a.tabSwitched = true
 				}
 			}
-		case 't', 'T':
-			if a.ActiveTab == 4 {
+		case 'a', 'A':
+			if a.ActiveTab == 3 {
 				if a.ToolSubIndex == 3 {
 					toolName := a.getActiveToolBinary()
 					a.launchTool(toolName, fd, oldState)
@@ -169,48 +166,8 @@ func (a *CockpitApp) RunInteractive() error {
 					a.tabSwitched = true
 				}
 			}
-		case 'm', 'M':
-			if a.ActiveTab == 4 {
-				if a.ToolSubIndex == 4 {
-					toolName := a.getActiveToolBinary()
-					a.launchTool(toolName, fd, oldState)
-				} else {
-					a.ToolSubIndex = 4
-					a.tabSwitched = true
-				}
-			}
-		case 'b', 'B':
-			if a.ActiveTab == 4 {
-				if a.ToolSubIndex == 5 {
-					toolName := a.getActiveToolBinary()
-					a.launchTool(toolName, fd, oldState)
-				} else {
-					a.ToolSubIndex = 5
-					a.tabSwitched = true
-				}
-			}
-		case 'a', 'A':
-			if a.ActiveTab == 4 {
-				if a.ToolSubIndex == 6 {
-					toolName := a.getActiveToolBinary()
-					a.launchTool(toolName, fd, oldState)
-				} else {
-					a.ToolSubIndex = 6
-					a.tabSwitched = true
-				}
-			}
-		case 'v', 'V':
-			if a.ActiveTab == 4 {
-				if a.ToolSubIndex == 7 {
-					toolName := a.getActiveToolBinary()
-					a.launchTool(toolName, fd, oldState)
-				} else {
-					a.ToolSubIndex = 7
-					a.tabSwitched = true
-				}
-			}
 		case 'w', 'W':
-			if a.ActiveTab == 4 && a.ToolSubIndex == 1 {
+			if a.ActiveTab == 2 || (a.ActiveTab == 3 && a.ToolSubIndex == 0) {
 				bin, err := proxy.FindBinary("agyport")
 				if err != nil {
 					a.StatusMsg = fmt.Sprintf("\033[31mError finding agyport: %v\033[0m", err)
@@ -222,7 +179,7 @@ func (a *CockpitApp) RunInteractive() error {
 				a.tabSwitched = true
 			}
 		case 'c', 'C':
-			if a.ActiveTab == 4 && a.ToolSubIndex == 1 {
+			if a.ActiveTab == 2 || (a.ActiveTab == 3 && a.ToolSubIndex == 0) {
 				bin, err := proxy.FindBinary("agyport")
 				if err == nil {
 					out, _ := exec.Command(bin, "reclaim").Output()
@@ -231,7 +188,7 @@ func (a *CockpitApp) RunInteractive() error {
 				a.tabSwitched = true
 			}
 		case 's', 'S':
-			if a.ActiveTab == 4 && a.ToolSubIndex == 5 {
+			if a.ActiveTab == 1 || (a.ActiveTab == 3 && a.ToolSubIndex == 2) {
 				bin, err := proxy.FindBinary("agybot")
 				if err != nil {
 					a.StatusMsg = fmt.Sprintf("\033[31mError locating agybot binary: %v\033[0m", err)
@@ -290,26 +247,20 @@ func (a *CockpitApp) getActiveToolBinary() string {
 	case 0:
 		return "agyswitch"
 	case 1:
-		return "agyproj"
-	case 2:
-		return "agygit"
-	case 3:
 		return "agybot"
-	case 4:
+	case 2:
+		return "agyport"
+	case 3:
 		subTools := []string{
-			"agydocker",
 			"agyport",
-			"agyollama",
 			"agyterm",
-			"agymobile",
-			"agyswarm",
+			"agybot",
 			"aws",
-			"agyreview",
 		}
 		if a.ToolSubIndex >= 0 && a.ToolSubIndex < len(subTools) {
 			return subTools[a.ToolSubIndex]
 		}
-		return "agydocker"
+		return "agyport"
 	}
 	return "agyswitch"
 }
@@ -377,7 +328,7 @@ func (a *CockpitApp) Render() {
 	if width < 80 {
 		b.WriteString("\r\n⚡ \033[1;36mAGYX MASTER COCKPIT\033[0m\033[K\r\n")
 		b.WriteString(hr(width))
-		tabNames := []string{"1:Sw", "2:Pr", "3:Git", "4:Bot", "5:Tools"}
+		tabNames := []string{"1:Sw", "2:Bot", "3:Ports", "4:Tools"}
 		for i, t := range tabNames {
 			if i == a.ActiveTab {
 				fmt.Fprintf(&b, "\033[1;37;44m [%s] \033[0m ", t)
@@ -391,10 +342,9 @@ func (a *CockpitApp) Render() {
 		b.WriteString(hr(width))
 		tabs := []string{
 			"[1] 🛸 Switch",
-			"[2] 📁 Proj",
-			"[3] 🐙 Git",
-			"[4] 🤖 Bot",
-			"[5] 🛠️ Tools",
+			"[2] 🤖 Bot",
+			"[3] 🌐 Ports",
+			"[4] 🛠️ Tools",
 		}
 		for i, t := range tabs {
 			if i == a.ActiveTab {
@@ -411,12 +361,10 @@ func (a *CockpitApp) Render() {
 	case 0:
 		a.renderSwitchSummary(&b, width)
 	case 1:
-		a.renderProjSummary(&b, width)
-	case 2:
-		a.renderGitSummary(&b, width)
-	case 3:
 		a.renderBotSummary(&b, width)
-	case 4:
+	case 2:
+		a.renderPortSummary(&b, width)
+	case 3:
 		a.renderToolsSummary(&b, width)
 	}
 
@@ -426,12 +374,12 @@ func (a *CockpitApp) Render() {
 	}
 
 	if width < 80 {
-		b.WriteString(" \033[1m[1-5]\033[0mNav \033[1m[↑/↓]\033[0mSelect \033[1;32m[Enter]\033[0mOpen \033[1;31m[Q]\033[0mExit\033[K\r\n")
+		b.WriteString(" \033[1m[1-4]\033[0mNav \033[1m[↑/↓]\033[0mSelect \033[1;32m[Enter]\033[0mOpen \033[1;31m[Q]\033[0mExit\033[K\r\n")
 	} else {
-		if a.ActiveTab == 4 {
-			b.WriteString(" \033[1m[Tab/1-5]\033[0m Tabs · \033[1;33m[↑/↓]\033[0m Select · \033[1;32m[Enter/D/P/O/T/M/B/A/V]\033[0m Open · \033[1;35m[S]\033[0m Bot · \033[1;36m[W]\033[0m Ports UI · \033[1;31m[Q/Esc]\033[0m Exit\033[K\r\n")
+		if a.ActiveTab == 3 {
+			b.WriteString(" \033[1m[Tab/1-4]\033[0m Tabs · \033[1;33m[↑/↓]\033[0m Select · \033[1;32m[Enter/P/T/B/A]\033[0m Open · \033[1;35m[S]\033[0m Bot · \033[1;36m[W]\033[0m Ports UI · \033[1;31m[Q/Esc]\033[0m Exit\033[K\r\n")
 		} else {
-			b.WriteString(" \033[1m[Tab/1-5]\033[0m Switch Module · \033[1;32m[Enter]\033[0m Launch Dedicated App · \033[1;36m[R]\033[0m Refresh · \033[1;31m[Q/Esc]\033[0m Exit\033[K\r\n")
+			b.WriteString(" \033[1m[Tab/1-4]\033[0m Switch Module · \033[1;32m[Enter]\033[0m Launch Dedicated App · \033[1;36m[R]\033[0m Refresh · \033[1;31m[Q/Esc]\033[0m Exit\033[K\r\n")
 		}
 	}
 
@@ -447,29 +395,13 @@ func (a *CockpitApp) renderSwitchSummary(b *strings.Builder, width int) {
 	b.WriteString("  \033[1;32mPress [Enter] to launch full interactive 'agyswitch' Control Center...\033[0m\033[K\r\n")
 }
 
-func (a *CockpitApp) renderProjSummary(b *strings.Builder, width int) {
-	fmt.Fprintf(b, " 📁 \033[1;36mProject Workspaces & IDE Manager (agyproj)\033[0m\033[K\r\n\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mPrimary Command:\033[0m  agyx proj [ls|scan|add|rm|open|cd]\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mKey Features:\033[0m     Automatic tech stack detection (.NET, React, Go, Docker), IDE launcher\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mRegistry:\033[0m         ~/.config/antigravity/projects.json\033[K\r\n\033[K\r\n")
-	b.WriteString("  \033[1;32mPress [Enter] to launch full interactive 'agyproj' Workspace Hub...\033[0m\033[K\r\n")
-}
-
-func (a *CockpitApp) renderGitSummary(b *strings.Builder, width int) {
-	fmt.Fprintf(b, " 🐙 \033[1;36mMulti-Agent Git Fleet & Worktrees (agygit)\033[0m\033[K\r\n\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mPrimary Command:\033[0m  agyx git [ls|status|worktree|fetch|pull|push]\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mKey Features:\033[0m     Parallel AI agent worktree isolation (.worktrees/<branch>), fleet sync\033[K\r\n")
-	fmt.Fprintf(b, "  • \033[1mScope:\033[0m            Discovers repos across ~/projects with dirty & sync metrics\033[K\r\n\033[K\r\n")
-	b.WriteString("  \033[1;32mPress [Enter] to launch full interactive 'agygit' Fleet Hub...\033[0m\033[K\r\n")
-}
-
 func (a *CockpitApp) renderBotSummary(b *strings.Builder, width int) {
 	fmt.Fprintf(b, " 🤖 \033[1;36mTelegram Remote Controller & Autonomous Project Daemon (agybot)\033[0m\033[K\r\n\033[K\r\n")
 	running, pid := isBotRunning()
 	if running {
-		fmt.Fprintf(b, "  • \033[1mDaemon Status:\033[0m    \033[1;32m● RUNNING (PID: %d)\033[0m\033[K\r\n", pid)
+		fmt.Fprintf(b, "  • \033[1mDaemon Status:\033[0m    \033[1;32m● RUNNING (PID: %d)\033[0m (Press [S] to Stop)\033[K\r\n", pid)
 	} else {
-		fmt.Fprintf(b, "  • \033[1mDaemon Status:\033[0m    \033[1;31m○ STOPPED\033[0m (Run 'agybot start' or press [Enter])\033[K\r\n")
+		fmt.Fprintf(b, "  • \033[1mDaemon Status:\033[0m    \033[1;31m○ STOPPED\033[0m (Press [S] to Start or [Enter] to open)\033[K\r\n")
 	}
 	fmt.Fprintf(b, "  • \033[1mPrimary Command:\033[0m  agyx bot [start|stop|restart|status|logs|foreground]\033[K\r\n")
 	fmt.Fprintf(b, "  • \033[1mKey Features:\033[0m     Telegram smartphone control, multi-project dispatch, PIN security\033[K\r\n")
@@ -478,8 +410,16 @@ func (a *CockpitApp) renderBotSummary(b *strings.Builder, width int) {
 	b.WriteString("  \033[1;32mPress [Enter] to launch interactive 'agybot' Controller Dashboard...\033[0m\033[K\r\n")
 }
 
+func (a *CockpitApp) renderPortSummary(b *strings.Builder, width int) {
+	fmt.Fprintf(b, " 🌐 \033[1;36mActive Ports & Smart RAM Optimizer (agyport)\033[0m\033[K\r\n\033[K\r\n")
+	fmt.Fprintf(b, "  • \033[1mPrimary Command:\033[0m  agyx port [ls|check|kill|kill-all|ram|top|reclaim|ui]\033[K\r\n")
+	fmt.Fprintf(b, "  • \033[1mKey Features:\033[0m     Live TCP/UDP socket scanner, dev server detection, RAM reclaim & Web UI\033[K\r\n")
+	fmt.Fprintf(b, "  • \033[1mQuick Actions:\033[0m    Press \033[1;36m[W]\033[0m for Web UI (:5999) · Press \033[1;33m[C]\033[0m to Reclaim RAM\033[K\r\n\033[K\r\n")
+	b.WriteString("  \033[1;32mPress [Enter] to launch interactive 'agyport' Port & RAM Manager...\033[0m\033[K\r\n")
+}
+
 func (a *CockpitApp) renderToolsSummary(b *strings.Builder, width int) {
-	fmt.Fprintf(b, " 🛠️  \033[1;36mDeveloper Utilities & Secondary Cockpits Drawer\033[0m\033[K\r\n\033[K\r\n")
+	fmt.Fprintf(b, " 🛠️  \033[1;36mDeveloper Utilities & CLI Tools Drawer\033[0m\033[K\r\n\033[K\r\n")
 	fmt.Fprintf(b, "  Use \033[1m[↑/↓]\033[0m to navigate or press shortcut key to launch directly:\033[K\r\n\033[K\r\n")
 
 	items := []struct {
@@ -491,14 +431,6 @@ func (a *CockpitApp) renderToolsSummary(b *strings.Builder, width int) {
 		cmd   string
 	}{
 		{
-			key:   "D",
-			emoji: "🐳",
-			title: "Container Fleet & WSL2 RAM Guard",
-			bin:   "agydocker",
-			desc:  "Linux kernel memory guard (/proc/meminfo), Docker prune cache & container fleet",
-			cmd:   "agyx docker [ls|ram|prune|start|stop|restart|logs]",
-		},
-		{
 			key:   "P",
 			emoji: "🌐",
 			title: "Active Ports & Smart RAM Optimizer",
@@ -507,28 +439,12 @@ func (a *CockpitApp) renderToolsSummary(b *strings.Builder, width int) {
 			cmd:   "agyx port [ls|check|kill|kill-all|ram|top|reclaim|ui]",
 		},
 		{
-			key:   "O",
-			emoji: "🤖",
-			title: "Local Ollama & Open LLM AI Cockpit",
-			bin:   "agyollama",
-			desc:  "Local AI daemon control, model manager, hardware benchmark, PTY chat (:11434)",
-			cmd:   "agyx ollama [status|ls|pull|run|start|stop|benchmark|delete]",
-		},
-		{
 			key:   "T",
 			emoji: "🎨",
 			title: "Terminal Themes & Fonts",
 			bin:   "agyterm",
 			desc:  "Windows Terminal settings.json mutation & 80+ Oh-My-Posh themes",
 			cmd:   "agyx term [ls|theme|font|opacity]",
-		},
-		{
-			key:   "M",
-			emoji: "📱",
-			title: "Mobile Cockpit & Remote Station",
-			bin:   "agymobile",
-			desc:  "38-col smartphone TUI & Web Cockpit (:7890) over Tailscale / SSH",
-			cmd:   "agyx mobile [status|serve|flush|qr]",
 		},
 		{
 			key:   "B",
@@ -545,14 +461,6 @@ func (a *CockpitApp) renderToolsSummary(b *strings.Builder, width int) {
 			bin:   "aws",
 			desc:  "Interactive recipes: SSO, S3, SQS, DynamoDB & LocalStack port 4566",
 			cmd:   "agyx aws [sheet|whoami|s3|sqs|local]",
-		},
-		{
-			key:   "V",
-			emoji: "🔍",
-			title: "Autonomous Code Reviewer & Sentinel",
-			bin:   "agyreview",
-			desc:  "3-Loop Headless review, 100-pt Barème, Task Remediation & Product Roadmap",
-			cmd:   "agyx review [cockpit|run|pr|watch|fix|roadmap]",
 		},
 	}
 
@@ -583,7 +491,14 @@ func (a *CockpitApp) renderToolsSummary(b *strings.Builder, width int) {
 		b.WriteString("\033[K\r\n")
 	}
 
-	selectedName := items[a.ToolSubIndex].title
+	fmt.Fprintf(b, "  \033[90m🌐 Web-migrated tools (Apps/Workspaces, Git, Docker, Ollama/MCP, Mobile, Review):\033[0m\033[K\r\n")
+	fmt.Fprintf(b, "     \033[36mDevTools Studio → http://127.0.0.1:3200\033[0m\033[K\r\n\033[K\r\n")
+
+	idx := a.ToolSubIndex
+	if idx < 0 || idx >= len(items) {
+		idx = 0
+	}
+	selectedName := items[idx].title
 	fmt.Fprintf(b, "  \033[1;32mPress [Enter] to launch '%s'...\033[0m\033[K\r\n", selectedName)
 }
 
@@ -600,5 +515,8 @@ func (a *CockpitApp) PrintStatus(w io.Writer) {
 		fmt.Fprintf(w, " %d. \033[1m%-8s\033[0m (bin: %-10s) %s\n",
 			i+1, t.Name, t.BinaryName, t.Description)
 	}
+	fmt.Fprintln(w, "──────────────────────────────────────────────────────────────────────────────────")
+	fmt.Fprintln(w, " Web-migrated modules (Apps, Git, Docker, Ollama/MCP, Mobile, Review):")
+	fmt.Fprintln(w, "   DevTools Studio → http://127.0.0.1:3200")
 	fmt.Fprintln(w, "──────────────────────────────────────────────────────────────────────────────────")
 }

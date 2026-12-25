@@ -6,19 +6,20 @@ SHELL := /bin/bash
 INSTALL_DIR ?= $(HOME)/.local/bin
 DIST_WIN ?= ./dist/windows
 # agybot elevated to the TOP (#1 Flagship Controller)
-APPS := agybot agyswitch agyproj agygit agydocker agyterm agyx agymobile agyollama agyport agyreview
+# Retired apps moved to DevTools Studio Web GUI: agymobile, agydocker, agyproj, agyollama, agyreview, agygit
+APPS := agybot agyswitch agyterm agyx agyport
 TOOLS := agyswarm
 
-.PHONY: all build install test test-v clean windows help $(APPS) $(TOOLS) bot agybot switch proj git docker term proxy agyx mobile ollama port review agyreview swarm agyswarm
+.PHONY: all build install test test-v clean windows help $(APPS) $(TOOLS) bot agybot switch term proxy agyx port agyport swarm agyswarm
 
 all: install
 
 help:
 	@echo "=================================================================="
-	@echo "⚡ Antigravity Developer Suite (Go Engine - 11 Apps + 1 Tool)"
+	@echo "⚡ Antigravity Developer Suite (Go Engine - 5 Apps + 1 Tool)"
 	@echo "=================================================================="
 	@echo "Usage:"
-	@echo "  make build         Build all 11 Linux binaries to ./bin/"
+	@echo "  make build         Build all 5 Linux binaries to ./bin/"
 	@echo "  make install       Build & install all binaries to $(INSTALL_DIR)"
 	@echo "  make test          Run unit test suites across all applications"
 	@echo "  make windows       Cross-compile Windows .exe binaries to $(DIST_WIN)"
@@ -29,18 +30,15 @@ help:
 	@echo ""
 	@echo "Available Suite Applications:"
 	@echo "  make switch        Build agyswitch  (Vault, Quota, Sessions)"
-	@echo "  make proj          Build agyproj    (Workspaces, IDE Hub)"
-	@echo "  make git           Build agygit     (Git Cockpit, Staging, Worktrees)"
-	@echo "  make docker        Build agydocker  (Containers, WSL2 RAM Guard)"
 	@echo "  make term          Build agyterm    (Fonts, Prompt Themes)"
 	@echo "  make proxy         Build agyx       (Master Proxy & Orchestrator)"
-	@echo "  make mobile        Build agymobile  (Mobile Terminal, Web PWA & Tailscale)"
-	@echo "  make ollama        Build agyollama  (Local Ollama & AI Agent Cockpit)"
 	@echo "  make port          Build agyport    (Port Manager, Kill Ports & RAM Leverage)"
-	@echo "  make review        Build agyreview  (Autonomous Multi-Repo Code Reviewer & Sentinel)"
 	@echo ""
 	@echo "Standalone Tools (tools/):"
 	@echo "  make swarm         Build agyswarm   (Moved to tools/agyswarm · Sunset/Legacy)"
+	@echo ""
+	@echo "Web-Migrated Modules (DevTools Studio -> http://127.0.0.1:3200):"
+	@echo "  Workspaces (/apps), Git (/git), Docker (/docker), Ollama (/mcp), Mobile (/), Review (/skills)"
 	@echo "=================================================================="
 
 # Test all apps
@@ -61,7 +59,7 @@ build:
 install:
 	@mkdir -p $(INSTALL_DIR)
 	@for app in $(APPS); do 		echo "🚀 Installing $$app -> $(INSTALL_DIR)/$$app"; 		(cd apps/$$app && go build -o $(INSTALL_DIR)/$$app .) || exit 1; 	done
-	@echo "✔ All 11 apps installed to $(INSTALL_DIR)/"
+	@echo "✔ All 5 apps installed to $(INSTALL_DIR)/"
 
 # Single-app build & install targets
 switch:
@@ -69,24 +67,6 @@ switch:
 	@echo "🚀 Building & installing agyswitch..."
 	@(cd apps/agyswitch && go test ./... && go build -o $(INSTALL_DIR)/agyswitch .)
 	@echo "✔ Installed $(INSTALL_DIR)/agyswitch"
-
-proj:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agyproj..."
-	@(cd apps/agyproj && go test ./... && go build -o $(INSTALL_DIR)/agyproj .)
-	@echo "✔ Installed $(INSTALL_DIR)/agyproj"
-
-git:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agygit..."
-	@(cd apps/agygit && go test ./... && go build -o $(INSTALL_DIR)/agygit .)
-	@echo "✔ Installed $(INSTALL_DIR)/agygit"
-
-docker:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agydocker..."
-	@(cd apps/agydocker && go test ./... && go build -o $(INSTALL_DIR)/agydocker .)
-	@echo "✔ Installed $(INSTALL_DIR)/agydocker"
 
 term:
 	@mkdir -p $(INSTALL_DIR)
@@ -101,18 +81,6 @@ proxy:
 	@echo "✔ Installed $(INSTALL_DIR)/agyx"
 
 agyx: proxy
-
-mobile:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agymobile..."
-	@(cd apps/agymobile && go test ./... && go build -o $(INSTALL_DIR)/agymobile .)
-	@echo "✔ Installed $(INSTALL_DIR)/agymobile"
-
-ollama:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agyollama..."
-	@(cd apps/agyollama && go test ./... && go build -o $(INSTALL_DIR)/agyollama .)
-	@echo "✔ Installed $(INSTALL_DIR)/agyollama"
 
 bot:
 	@mkdir -p $(INSTALL_DIR)
@@ -137,14 +105,6 @@ swarm:
 	@echo "✔ Installed $(INSTALL_DIR)/agyswarm"
 
 agyswarm: swarm
-
-review:
-	@mkdir -p $(INSTALL_DIR)
-	@echo "🚀 Building & installing agyreview..."
-	@(cd apps/agyreview && go test ./... && go build -o $(INSTALL_DIR)/agyreview .)
-	@echo "✔ Installed $(INSTALL_DIR)/agyreview"
-
-agyreview: review
 
 # Cross-compile for Windows
 windows:

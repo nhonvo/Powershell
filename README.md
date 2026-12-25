@@ -10,18 +10,15 @@ The repository is organized as a clean, domain-separated monorepo:
 
 ```text
 powershell-profile/
-├── apps/                       # Antigravity Go Engine Micro-Applications (11 Native Suite Apps)
+├── apps/                       # Antigravity Go Engine Micro-Applications (5 Active Core CLI Apps)
 │   ├── agybot/                 # ⭐ FLAGSHIP: Telegram Remote Controller & Autonomous Mobile Daemon
 │   ├── agyx/                   # Master CLI Proxy & Unified Cockpit
 │   ├── agyswitch/              # Identity, AES-256 Vault & Google Quota Engine
-│   ├── agyproj/                # Workspace Registry, Stack Detector & AI Cost Analytics
-│   ├── agygit/                 # Git Fleet Cockpit, Multi-Agent Worktrees & Staging
-│   ├── agydocker/              # Container Fleet & WSL2 Kernel RAM/Swap Guard
 │   ├── agyport/                # Active Network Port Manager, Process Killer & RAM Optimizer
-│   ├── agyterm/                # Windows Terminal JSON Settings & Oh-My-Posh Themes
-│   ├── agymobile/              # Mobile Smartphone TUI, Web PWA & Tailscale Station
-│   ├── agyollama/              # Local AI & Ollama Daemon Cockpit
-│   └── agyreview/              # Autonomous Multi-Repo Code Reviewer & Sentinel
+│   └── agyterm/                # Windows Terminal JSON Settings & Oh-My-Posh Themes
+│                               # (Note: 6 retired TUI apps — agymobile, agydocker, agyproj,
+│                               #  agyollama, agyreview, agygit — migrated to DevTools Studio
+│                               #  Web GUI at http://127.0.0.1:3200)
 │
 ├── tools/                      # Standalone Developer & Experimental Tools
 │   └── agyswarm/               # Multi-Agent Child Terminal Cockpit & PTY Swarm (Sunset/Legacy)
